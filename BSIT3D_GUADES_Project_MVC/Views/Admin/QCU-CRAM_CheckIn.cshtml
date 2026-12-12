@@ -57,21 +57,24 @@
 <h5 class="qcu-subhead">Today's bookings waiting for check-in</h5>
 <div class="table-responsive">
     <table class="table table-bordered table-striped align-middle qcu-admin-table">
-        <thead>
-            <tr>
-                <th>#</th>
-                <th>Time / Room</th>
-                <th>Requester</th>
-                <th>Members</th>
-                <th>State</th>
-                <th>Action</th>
-            </tr>
-        </thead>
+        @if (Model.Waiting.Count > 0)
+        {
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Time / Room</th>
+                    <th>Requester</th>
+                    <th>Members</th>
+                    <th>State</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+        }
         <tbody>
             @if (Model.Waiting.Count == 0)
             {
                 <tr>
-                    <td colspan="6" class="text-muted">No approved bookings are waiting for check-in.</td>
+                    <td colspan="6">No approved bookings are waiting for check-in.</td>
                 </tr>
             }
             else
@@ -127,7 +130,13 @@
 <h5 class="qcu-subhead mt-5">Checked in today</h5>
 @if (Model.CheckedIn.Count == 0)
 {
-    <div class="alert alert-secondary py-2 mb-0">Nobody has checked in yet today.</div>
+<div class="table-responsive">
+    <table class="table table-bordered table-striped align-middle qcu-admin-table">
+        <tbody>
+            <tr><td>Nobody has checked in yet today.</td></tr>
+        </tbody>
+    </table>
+</div>
 }
 else
 {
