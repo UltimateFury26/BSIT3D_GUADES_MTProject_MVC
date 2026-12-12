@@ -30,6 +30,9 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels
 
         public QCUCRAMPagerViewModel Pager { get; set; }
 
+        /// <summary>The notification shown in the Details pop-up (?detail=N), or null when closed.</summary>
+        public QCUCRAM_NotificationItem Detail { get; set; }
+
         public bool IsEmpty
         {
             get { return Items.Count == 0; }

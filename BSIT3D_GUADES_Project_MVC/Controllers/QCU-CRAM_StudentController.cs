@@ -239,7 +239,7 @@ namespace BSIT3D_GUADES_Project_MVC.Controllers.Student
 
         [HttpGet]
         [Route("notifications")]
-        public ActionResult Notifications(bool unread = false, int? page = null)
+        public ActionResult Notifications(bool unread = false, int? page = null, int? detail = null)
         {
             QCUCRAMNotificationsViewModel model = _service.GetNotifications(
                 CurrentUserId,
@@ -247,6 +247,12 @@ namespace BSIT3D_GUADES_Project_MVC.Controllers.Student
                 page ?? 1,
                 NotificationsPageSize,
                 p => Url.Action("Notifications", new { unread, page = p }));
+
+            // ?detail=N opens the read-only Details pop-up; null for anyone else's notification.
+            if (detail.HasValue && detail.Value > 0)
+            {
+                model.Detail = _service.GetNotification(detail.Value, CurrentUserId);
+            }
 
             ViewBag.Title = "Notifications";
             return View("~/Views/Student/QCU-CRAM_Notifications.cshtml", model);

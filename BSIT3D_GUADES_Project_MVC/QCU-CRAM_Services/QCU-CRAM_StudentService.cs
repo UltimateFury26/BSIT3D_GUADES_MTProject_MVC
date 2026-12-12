@@ -618,6 +618,16 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
             return vm;
         }
 
+        /// <summary>
+        /// One notification for the Details pop-up. The repository query is scoped by
+        /// StudentID, so it returns null for anything that is not the student's own.
+        /// </summary>
+        public QCUCRAM_NotificationItem GetNotification(int notificationId, int studentId)
+        {
+            if (notificationId <= 0) { return null; }
+            return _notifications.GetById(notificationId, studentId);
+        }
+
         public bool MarkRead(int notificationId, int studentId)
         {
             return _notifications.MarkRead(notificationId, studentId) > 0;

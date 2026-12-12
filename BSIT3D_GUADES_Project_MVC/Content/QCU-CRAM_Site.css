@@ -4851,3 +4851,35 @@ td.qcu-pagenav-cell {
     white-space: nowrap;
 }
 
+/* =====================================================================
+   Notifications table: same slim, aligned grid as the admin Records table
+   (Status / Message / Received / Actions). The full text is in the pop-up.
+   ===================================================================== */
+.qcu-notif-table > thead > tr > th {
+    white-space: nowrap;
+    vertical-align: middle;
+    text-align: left;
+}
+
+.qcu-notif-table > thead > tr > th:nth-child(1),
+.qcu-notif-table > tbody > tr > td:nth-child(1) {
+    text-align: center;
+    width: 90px;
+}
+
+.qcu-notif-table > tbody > tr > td[colspan] {
+    text-align: left;
+    width: auto;
+}
+
+.qcu-notif-table > tbody > tr > td:nth-child(3) {
+    white-space: nowrap;
+}
+
+/* Long messages stay on two lines; the pop-up shows the whole text. */
+.qcu-notif-msg {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}

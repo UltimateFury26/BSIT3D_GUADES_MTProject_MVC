@@ -11,13 +11,20 @@
          the All / Unread filter                           (ddlShow)
          "Mark all as read"                                (btnMarkAll)
          the fifteen-row GridView                          (gvNotifications, PageSize = 15)
-         a per-row "Mark as read" and a link to My Reservations
+         a per-row Details button and "Mark as read"
+       Table layout: the same slim, aligned grid as the admin Records table
+       (Status / Message / Received / Actions). The full message and the link to the
+       related reservation live in the Details pop-up (?detail=N).
        Unread rows are shown in bold, like the RowDataBound handler did.
        ===================================================================== */
 
     ViewBag.Title = "Notifications";
 
     var pager = Model.Pager;
+    int pageNow = pager == null ? 1 : pager.Page;
+    string unreadText = Model.UnreadOnly.ToString().ToLowerInvariant();
+
+    string closeUrl = Url.Action("Notifications", "Student", new { unread = Model.UnreadOnly, page = pageNow });
 }
 
 <div class="qcu-page-head">
@@ -55,20 +62,20 @@
     @if (Model.IsEmpty)
     {
         @* GridView EmptyDataText: a one-cell table, no header row *@
-        <table class="table table-bordered table-striped align-middle">
+        <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-notif-table">
             <tbody>
                 <tr>
-                    <td>You have no notifications.</td>
+                    <td class="text-muted">You have no notifications.</td>
                 </tr>
             </tbody>
         </table>
     }
     else
     {
-        <table class="table table-bordered table-striped align-middle">
+        <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-notif-table">
             <thead>
                 <tr>
-                    <th scope="col"></th>
+                    <th scope="col">Status</th>
                     <th scope="col">Message</th>
                     <th scope="col">Received</th>
                     <th scope="col">Actions</th>
@@ -88,25 +95,24 @@
                                 <span class="badge text-bg-primary">New</span>
                             }
                         </td>
-                        <td>@item.Message</td>
+                        <td><div class="qcu-notif-msg">@item.Message</div></td>
                         <td>@item.WhenText</td>
-                        <td>
-                            @if (!item.IsRead)
-                            {
-                                using (Html.BeginForm("MarkRead", "Student", FormMethod.Post, new { @class = "d-inline" }))
-                                {
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="id" value="@item.NotificationId" />
-                                    <input type="hidden" name="unread" value="@Model.UnreadOnly.ToString().ToLowerInvariant()" />
-                                    <input type="hidden" name="page" value="@(pager == null ? 1 : pager.Page)" />
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Mark as read</button>
-                                }
-                            }
-                            @if (item.ReservationId.HasValue)
-                            {
+                        <td class="qcu-rec-actions-cell">
+                            <div class="qcu-rec-actions">
                                 <a class="btn btn-sm btn-outline-primary"
-                                   href="@Url.Action("MyReservations", "Student")">View my reservations</a>
-                            }
+                                   href="@Url.Action("Notifications", "Student", new { unread = Model.UnreadOnly, page = pageNow, detail = item.NotificationId })">Details</a>
+                                @if (!item.IsRead)
+                                {
+                                    using (Html.BeginForm("MarkRead", "Student", FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.NotificationId" />
+                                        <input type="hidden" name="unread" value="@unreadText" />
+                                        <input type="hidden" name="page" value="@pageNow" />
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Mark as read</button>
+                                    }
+                                }
+                            </div>
                         </td>
                     </tr>
                 }
@@ -121,3 +127,66 @@
         </table>
     }
 </div>
+
+@* ---- Details pop-up (same markup as the admin Records pop-up) ---- *@
+@if (Model.Detail != null)
+{
+    var d = Model.Detail;
+
+    <div class="qcu-form-overlay is-open">
+        <div class="qcu-form-modal qcu-form-modal-lg" role="dialog" aria-modal="true"
+             aria-labelledby="notifModalTitle" tabindex="-1">
+
+            <div class="qcu-form-head">
+                <div class="qcu-form-title" id="notifModalTitle">Notification</div>
+                <a class="qcu-form-close" href="@closeUrl" aria-label="Close">&times;</a>
+            </div>
+
+            <div class="qcu-form-body">
+                <table class="table table-sm table-bordered qcu-detail-table mb-2">
+                    <tbody>
+                        <tr>
+                            <th>Status</th>
+                            <td>
+                                @if (d.IsRead)
+                                {
+                                    <span class="badge text-bg-secondary">Read</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-primary">New</span>
+                                }
+                            </td>
+                        </tr>
+                        <tr><th>Received</th><td>@d.WhenText</td></tr>
+                        <tr><th>Message</th><td>@d.Message</td></tr>
+                        @if (d.ReservationId.HasValue)
+                        {
+                            <tr><th>Reservation</th><td>#@d.ReservationId.Value</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="qcu-form-foot">
+                <a class="btn btn-outline-secondary" href="@closeUrl">Close</a>
+                @if (!d.IsRead)
+                {
+                    using (Html.BeginForm("MarkRead", "Student", FormMethod.Post, new { @class = "d-inline" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@d.NotificationId" />
+                        <input type="hidden" name="unread" value="@unreadText" />
+                        <input type="hidden" name="page" value="@pageNow" />
+                        <button type="submit" class="btn btn-outline-secondary">Mark as read</button>
+                    }
+                }
+                @if (d.ReservationId.HasValue)
+                {
+                    <a class="btn btn-primary"
+                       href="@Url.Action("MyReservations", "Student", new { detail = d.ReservationId.Value })">View reservation</a>
+                }
+            </div>
+        </div>
+    </div>
+}
