@@ -113,7 +113,7 @@
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@row.ReservationID" />
                                     <input type="hidden" name="q" value="@Model.Search" />
-                                    <button type="submit" class="btn btn-sm btn-success qcu-approve"
+                                    <button type="submit" class="btn btn-sm btn-outline-success"
                                             onclick="return qcuConfirm(this, { tone: 'success', title: 'Confirm check-in?', message: 'Verify the physical QCID of all members before you continue. The check-in time is recorded.', confirmText: 'Confirm check-in', requireCheck: 'I have verified the physical QCID of every member.' });">
                                         Confirm Check-In
                                     </button>

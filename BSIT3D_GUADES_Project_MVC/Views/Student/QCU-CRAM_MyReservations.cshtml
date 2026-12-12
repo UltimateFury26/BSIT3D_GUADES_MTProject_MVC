@@ -23,7 +23,6 @@
     ViewBag.Title = "My Reservations";
 
     var pager = Model.Pager;
-    int colCount = 6;
 
     int pageNow = pager == null ? 1 : pager.Page;
     string statusNow = string.IsNullOrWhiteSpace(Model.StatusFilter) ? null : Model.StatusFilter;
@@ -56,6 +55,17 @@
     </div>
 
 </div>
+
+@if (!Model.IsEmpty && pager != null)
+{
+    int firstShown = (pager.Page - 1) * pager.PageSize + 1;
+    int lastShown = firstShown + Model.Items.Count - 1;
+    <p class="text-muted qcu-records-count">
+        Showing <strong>@firstShown&ndash;@lastShown</strong> of <strong>@Model.TotalItems</strong>
+        reservation(s)@(Model.HasFilter ? " matching the filter" : "")
+        @if (pager.HasPages) { <text>&middot; Page @pager.Page of @pager.TotalPages</text> }
+    </p>
+}
 
 <div class="table-responsive">
     @if (Model.IsEmpty)
@@ -117,17 +127,12 @@
                         </td>
                     </tr>
                 }
-
-                @if (pager != null && pager.HasPages)
-                {
-                    <tr>
-                        <td colspan="@colCount" class="qcu-pagenav-cell">@Html.Partial("_QCU-CRAM_Pager", pager)</td>
-                    </tr>
-                }
             </tbody>
         </table>
     }
 </div>
+
+@Html.Partial("_QCU-CRAM_Pager", pager)
 
 @* ---- Details pop-up (same markup as the admin Records pop-up) ---- *@
 @if (Model.Detail != null)

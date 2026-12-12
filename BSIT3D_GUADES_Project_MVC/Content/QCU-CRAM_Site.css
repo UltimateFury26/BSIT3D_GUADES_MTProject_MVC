@@ -5092,3 +5092,42 @@ td.qcu-pagenav-cell {
     }
 }
 
+/* =====================================================================
+   Standardisation pass
+   ===================================================================== */
+
+/* Action buttons: the Records / My Reservations / Notifications container now
+   matches .qcu-actions (same gap, same neutral grey secondary button). */
+.qcu-rec-actions {
+    gap: 6px;
+}
+
+    .qcu-rec-actions .btn-outline-secondary {
+        --bs-btn-color: #5b6770;
+        --bs-btn-border-color: #8a949c;
+        --bs-btn-hover-color: #fff;
+        --bs-btn-hover-bg: #5b6770;
+        --bs-btn-hover-border-color: #5b6770;
+        --bs-btn-active-bg: #5b6770;
+        --bs-btn-active-border-color: #5b6770;
+    }
+
+/* Student dashboard tables: same alignment as the admin dashboard table
+   (# and Status centred, one line per row, headings on the cells' baseline). */
+.qcu-stu-dash-table > thead > tr > th {
+    white-space: nowrap;
+    vertical-align: middle;
+    text-align: left;
+}
+
+.qcu-stu-dash-table > tbody > tr > td {
+    vertical-align: middle;
+    text-align: left;
+}
+
+.qcu-stu-dash-table > thead > tr > th:nth-child(1),
+.qcu-stu-dash-table > thead > tr > th:nth-child(5),
+.qcu-stu-dash-table > tbody > tr > td:nth-child(1),
+.qcu-stu-dash-table > tbody > tr > td:nth-child(5) {
+    text-align: center;
+}
