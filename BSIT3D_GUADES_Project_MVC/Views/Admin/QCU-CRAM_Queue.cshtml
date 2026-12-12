@@ -276,17 +276,20 @@ else
 
 <div class="table-responsive">
     <table class="table table-bordered table-striped align-middle qcu-admin-table">
-        <thead>
-            <tr>
-                <th>#</th>
-                <th>Requester</th>
-                <th>Room</th>
-                <th>Date / Time</th>
-                <th>Members</th>
-                <th>Status</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
+        @if (Model.Upcoming.Count > 0)
+        {
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Requester</th>
+                    <th>Room</th>
+                    <th>Date / Time</th>
+                    <th>Members</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+        }
         <tbody>
             @if (Model.Upcoming.Count == 0)
             {
