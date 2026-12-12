@@ -4038,3 +4038,103 @@ td.qcu-pagenav-cell {
         width: 42%;
     }
 }
+
+
+/* =====================================================================
+   Admin dashboard: "Next 5 upcoming bookings" table
+   One baseline for every heading and cell; the short columns (#, Members,
+   Status) are centred in the heading and the rows; the Tomorrow pill uses
+   the theme orange instead of grey.
+   ===================================================================== */
+.qcu-dash-table > thead > tr > th {
+    white-space: nowrap;
+    vertical-align: middle;
+    text-align: left;
+}
+
+.qcu-dash-table > tbody > tr > td {
+    vertical-align: middle;
+    text-align: left;
+}
+
+.qcu-dash-table > thead > tr > th:nth-child(1),
+.qcu-dash-table > thead > tr > th:nth-child(6),
+.qcu-dash-table > thead > tr > th:nth-child(7),
+.qcu-dash-table > tbody > tr > td:nth-child(1),
+.qcu-dash-table > tbody > tr > td:nth-child(6),
+.qcu-dash-table > tbody > tr > td:nth-child(7) {
+    text-align: center;
+}
+
+.qcu-dash-table .badge {
+    vertical-align: middle;
+}
+
+.qcu-dash-table td > .badge:not(:first-child) {
+    margin-left: .45rem;
+}
+
+.qcu-dash-name {
+    line-height: 1.3;
+}
+
+.qcu-dash-id {
+    margin-top: 2px;
+    font-size: .8rem;
+    line-height: 1.2;
+    color: var(--qcu-muted, #6b7280);
+}
+
+.badge.is-tomorrow {
+    background-color: var(--qcu-orange, #f26a0f) !important;
+    color: #fff !important;
+}
+
+
+/* =====================================================================
+   Review Queue tables (Pending requests / Upcoming approved bookings)
+   Headings on one line and on the same baseline as the cells; the short
+   columns are centred in the heading and in the rows.
+   ===================================================================== */
+.qcu-queue-table > thead > tr > th {
+    white-space: nowrap;
+    vertical-align: middle;
+    text-align: left;
+}
+
+.qcu-queue-table > tbody > tr > td {
+    vertical-align: middle;
+    text-align: left;
+}
+
+.qcu-queue-table > tbody > tr > td[colspan] {
+    text-align: left;
+}
+
+.qcu-queue-table td small {
+    display: inline-block;
+    margin-top: 2px;
+    line-height: 1.35;
+}
+
+/* Pending: # (1) and Members (6) */
+.qcu-queue-pending > thead > tr > th:nth-child(1),
+.qcu-queue-pending > thead > tr > th:nth-child(6),
+.qcu-queue-pending > tbody > tr > td:nth-child(1),
+.qcu-queue-pending > tbody > tr > td:nth-child(6) {
+    text-align: center;
+}
+
+/* Upcoming: # (1), Members (5) and Status (6) */
+.qcu-queue-upcoming > thead > tr > th:nth-child(1),
+.qcu-queue-upcoming > thead > tr > th:nth-child(5),
+.qcu-queue-upcoming > thead > tr > th:nth-child(6),
+.qcu-queue-upcoming > tbody > tr > td:nth-child(1),
+.qcu-queue-upcoming > tbody > tr > td:nth-child(5),
+.qcu-queue-upcoming > tbody > tr > td:nth-child(6) {
+    text-align: center;
+}
+
+.qcu-queue-table .qcu-actions {
+    justify-content: flex-start;
+}

@@ -1,5 +1,6 @@
 @model BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels.QCUCRAMQueueViewModel
 @using System
+@using System.Linq
 @using System.Globalization
 @{
     /* =====================================================================
@@ -26,6 +27,53 @@
 
     CultureInfo inv = CultureInfo.InvariantCulture;
     DateTime now = Model.Now;
+
+    // ---- 10 rows at a time, one pager per table (?pPage= and ?uPage=) ----
+    const int pageSize = 10;
+    int reqPendingPage, reqUpcomingPage;
+    int.TryParse(Request.QueryString["pPage"], out reqPendingPage);
+    int.TryParse(Request.QueryString["uPage"], out reqUpcomingPage);
+
+    int pendingPage = BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels.QCUCRAMPagerViewModel
+        .ClampPage(reqPendingPage, pageSize, Model.Pending.Count);
+    int upcomingPage = BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels.QCUCRAMPagerViewModel
+        .ClampPage(reqUpcomingPage, pageSize, Model.Upcoming.Count);
+
+    var pendingRows = Model.Pending.Skip((pendingPage - 1) * pageSize).Take(pageSize).ToList();
+    var upcomingRows = Model.Upcoming.Skip((upcomingPage - 1) * pageSize).Take(pageSize).ToList();
+
+    // Links that keep both tables on their current page (pop-ups open and close on the same page).
+    Func<int?, int?, string> qUrl = (rv, ra) => Url.Action("Queue", "Admin", new
+    {
+        review = rv,
+        reassign = ra,
+        pPage = pendingPage > 1 ? pendingPage : (int?)null,
+        uPage = upcomingPage > 1 ? upcomingPage : (int?)null
+    });
+
+    var pendingPager = new BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels.QCUCRAMPagerViewModel
+    {
+        Page = pendingPage,
+        PageSize = pageSize,
+        TotalItems = Model.Pending.Count,
+        UrlFor = p => Url.Action("Queue", "Admin", new
+        {
+            pPage = p > 1 ? p : (int?)null,
+            uPage = upcomingPage > 1 ? upcomingPage : (int?)null
+        }) + "#pending"
+    };
+
+    var upcomingPager = new BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels.QCUCRAMPagerViewModel
+    {
+        Page = upcomingPage,
+        PageSize = pageSize,
+        TotalItems = Model.Upcoming.Count,
+        UrlFor = p => Url.Action("Queue", "Admin", new
+        {
+            pPage = pendingPage > 1 ? pendingPage : (int?)null,
+            uPage = p > 1 ? p : (int?)null
+        }) + "#upcoming"
+    };
 }
 
 <div class="qcu-page-head">
@@ -33,11 +81,16 @@
     <p>Approve, reassign or decline pending room requests</p>
 </div>
 
-<h5 class="qcu-subhead">Pending requests</h5>
+<h5 class="qcu-subhead" id="pending">Pending requests</h5>
 <p>
     @if (Model.Pending.Count > 0)
     {
-        <strong>@Model.Pending.Count</strong> @("pending request(s), oldest first.")
+        <text>Showing <strong>@(((pendingPage - 1) * pageSize) + 1)&ndash;@(((pendingPage - 1) * pageSize) + pendingRows.Count)</strong>
+        of <strong>@Model.Pending.Count</strong> pending request(s), oldest first
+        @if (pendingPager.HasPages)
+        {
+            <text>&middot; Page @pendingPage of @pendingPager.TotalPages</text>
+        }</text>
     }
 </p>
 
@@ -54,7 +107,7 @@
 else
 {
 <div class="table-responsive">
-    <table class="table table-bordered table-striped align-middle qcu-admin-table">
+    <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-queue-table qcu-queue-pending">
         <thead>
             <tr>
                 <th>#</th>
@@ -68,7 +121,7 @@ else
             </tr>
         </thead>
         <tbody>
-            @foreach (var row in Model.Pending)
+            @foreach (var row in pendingRows)
             {
                     <tr>
                         <td>@row.ReservationID</td>
@@ -105,11 +158,11 @@ else
                                     </form>
 
                                     <a class="btn btn-sm btn-outline-warning"
-                                       href="@Url.Action("Queue", "Admin", new { reassign = row.ReservationID })">Reassign</a>
+                                       href="@qUrl(null, row.ReservationID)">Reassign</a>
                                 }
 
                                 <a class="btn btn-sm btn-outline-primary"
-                                   href="@Url.Action("Queue", "Admin", new { review = row.ReservationID })">Review / Decline</a>
+                                   href="@qUrl(row.ReservationID, null)">Review / Decline</a>
                             </div>
                         </td>
                     </tr>
@@ -117,6 +170,7 @@ else
         </tbody>
     </table>
 </div>
+@Html.Partial("_QCU-CRAM_Pager", pendingPager)
 }
 
 @* ===== Review / decline (pop-up modal) ===== *@
@@ -130,7 +184,7 @@ else
 
             <div class="qcu-form-head">
                 <div class="qcu-form-title" id="reviewModalTitle">Review request</div>
-                <a class="qcu-form-close" href="@Url.Action("Queue", "Admin")" data-qcu-close aria-label="Close">&times;</a>
+                <a class="qcu-form-close" href="@qUrl(null, null)" data-qcu-close aria-label="Close">&times;</a>
             </div>
 
             <form method="post" action="@Url.Action("Decline", "Admin")">
@@ -194,12 +248,12 @@ else
                 </div>
 
                 <div class="qcu-form-foot">
-                    <a class="btn btn-outline-secondary" href="@Url.Action("Queue", "Admin")" data-qcu-close>Close</a>
+                    <a class="btn btn-outline-secondary" href="@qUrl(null, null)" data-qcu-close>Close</a>
 
                     @if (!overdue)
                     {
                         <a class="btn btn-warning"
-                           href="@Url.Action("Queue", "Admin", new { reassign = Model.Detail.ReservationID })">Reassign instead</a>
+                           href="@qUrl(null, Model.Detail.ReservationID)">Reassign instead</a>
                     }
 
                     <button type="submit" class="btn btn-danger"
@@ -230,7 +284,7 @@ else
 
             <div class="qcu-form-head">
                 <div class="qcu-form-title" id="reassignModalTitle">Reassign booking</div>
-                <a class="qcu-form-close" href="@Url.Action("Queue", "Admin")" data-qcu-close aria-label="Close">&times;</a>
+                <a class="qcu-form-close" href="@qUrl(null, null)" data-qcu-close aria-label="Close">&times;</a>
             </div>
 
             <form method="post" action="@Url.Action("DoReassign", "Admin")">
@@ -263,7 +317,7 @@ else
                 </div>
 
                 <div class="qcu-form-foot">
-                    <a class="btn btn-outline-secondary" href="@Url.Action("Queue", "Admin")" data-qcu-close>Close</a>
+                    <a class="btn btn-outline-secondary" href="@qUrl(null, null)" data-qcu-close>Close</a>
                     <button type="submit" class="btn btn-warning"
                             data-qcu-needs="#ddlTarget|#txtReassignReason"
                             data-qcu-needs-hint="Choose the new room and time, and enter a reason, first."
@@ -277,11 +331,18 @@ else
 }
 
 @* ===== Upcoming approved bookings (reassign candidates) ===== *@
-<h5 class="qcu-subhead mt-5">Upcoming approved bookings</h5>
-<p class="text-muted small">Approved or reassigned bookings whose slot has not started yet.</p>
+<h5 class="qcu-subhead mt-5" id="upcoming">Upcoming approved bookings</h5>
+<p class="text-muted small">
+    Approved or reassigned bookings whose slot has not started yet.
+    @if (Model.Upcoming.Count > 0)
+    {
+        <text>Showing <strong>@(((upcomingPage - 1) * pageSize) + 1)&ndash;@(((upcomingPage - 1) * pageSize) + upcomingRows.Count)</strong>
+        of <strong>@Model.Upcoming.Count</strong>@(upcomingPager.HasPages ? " \u00b7 Page " + upcomingPage + " of " + upcomingPager.TotalPages : "")</text>
+    }
+</p>
 
 <div class="table-responsive">
-    <table class="table table-bordered table-striped align-middle qcu-admin-table">
+    <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-queue-table qcu-queue-upcoming">
         @if (Model.Upcoming.Count > 0)
         {
             <thead>
@@ -303,7 +364,7 @@ else
             }
             else
             {
-                foreach (var row in Model.Upcoming)
+                foreach (var row in upcomingRows)
                 {
                     <tr>
                         <td>@row.ReservationID</td>
@@ -324,7 +385,7 @@ else
                         <td class="qcu-actions-cell">
                             <div class="qcu-actions">
                                 <a class="btn btn-sm btn-outline-warning"
-                                   href="@Url.Action("Queue", "Admin", new { reassign = row.ReservationID })">Reassign</a>
+                                   href="@qUrl(null, row.ReservationID)">Reassign</a>
                             </div>
                         </td>
                     </tr>
@@ -333,3 +394,4 @@ else
         </tbody>
     </table>
 </div>
+@Html.Partial("_QCU-CRAM_Pager", upcomingPager)

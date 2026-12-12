@@ -66,7 +66,7 @@
         else
         {
             <div class="table-responsive">
-                <table class="table table-bordered table-striped align-middle mb-0">
+                <table class="table table-bordered table-striped align-middle mb-0 qcu-dash-table">
                     <thead class="table-light">
                         <tr>
                             <th>#</th>
@@ -93,8 +93,8 @@
                                 <td class="text-nowrap">@row.SlotLabel</td>
                                 <td>@row.RoomName</td>
                                 <td>
-                                    @row.Requester
-                                    <br /><small class="text-muted">@row.StudentNumber</small>
+                                    <div class="qcu-dash-name">@row.Requester</div>
+                                    <div class="qcu-dash-id">@row.StudentNumber</div>
                                 </td>
                                 <td>@row.NumberOfMembers</td>
                                 <td><span class="badge @row.StatusCss">@row.Status</span></td>

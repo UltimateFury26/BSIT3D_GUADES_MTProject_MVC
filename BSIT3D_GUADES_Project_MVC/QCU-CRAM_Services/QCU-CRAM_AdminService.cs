@@ -207,7 +207,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
                 else if (date == today.AddDays(1))
                 {
                     badge = "Tomorrow";
-                    badgeCss = "text-bg-secondary";
+                    badgeCss = "is-tomorrow";
                 }
 
                 string mi = row.MI;
