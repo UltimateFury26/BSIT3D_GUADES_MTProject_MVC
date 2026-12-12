@@ -204,8 +204,8 @@ body {
     .qcu-nav .qcu-nav-icon {
         position: relative;
         justify-content: center;
-        padding-left: 1rem;
-        padding-right: 1rem;
+        padding-left: 1.15rem;
+        padding-right: 1.15rem;
     }
 
     .qcu-nav .qcu-nav-label {
@@ -215,20 +215,19 @@ body {
     /* unread count on the bell */
     .qcu-nav .qcu-nav-badge {
         position: absolute;
-        top: 5px;
-        left: calc(50% + 9px);
-        min-width: 17px;
-        height: 17px;
-        padding: 0 4px;
+        top: 9px;
+        left: calc(50% + 4px);
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
         border-radius: 9px;
         background: var(--qcu-orange);
         border: 2px solid var(--qcu-blue);
         color: #fff;
         font-size: .65rem;
         font-weight: 700;
-        line-height: 13px;
+        line-height: 14px;
         text-align: center;
-        pointer-events: none;
     }
 
     .qcu-nav .qcu-nav-icon.active .qcu-nav-badge,
