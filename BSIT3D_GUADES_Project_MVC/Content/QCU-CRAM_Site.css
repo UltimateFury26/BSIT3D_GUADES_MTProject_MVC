@@ -4721,3 +4721,104 @@ td.qcu-pagenav-cell {
         grid-template-columns: 1fr;
     }
 }
+
+/* ============================================================
+   Reserve a Room - card layout (Views/Student/QCU-CRAM_Reserve.cshtml)
+   Scoped to .qcu-reserve so no other page is affected.
+   ============================================================ */
+.qcu-reserve .qcu-reserve-card .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.qcu-reserve .qcu-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    border-radius: 50%;
+    background: var(--qcu-orange);
+    color: #fff;
+    font-size: .82rem;
+    font-weight: 700;
+}
+
+.qcu-reserve .qcu-reserve-card .card-body {
+    padding: 1.25rem;
+}
+
+.qcu-reserve .qcu-info-label {
+    color: #5b6b7b;
+    font-size: .78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin-bottom: 2px;
+}
+
+.qcu-reserve .qcu-info-value {
+    font-weight: 600;
+    color: var(--qcu-text);
+}
+
+.qcu-reserve .qcu-hint {
+    color: #5b6b7b;
+    font-size: .9rem;
+}
+
+.qcu-reserve .qcu-members-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px 24px;
+}
+
+    .qcu-reserve .qcu-members-top .form-select {
+        min-width: 120px;
+    }
+
+.qcu-reserve .qcu-member-wrap {
+    border: 1px solid #dfe6ee;
+    border-radius: 8px;
+    background: #fff;
+    overflow: hidden;
+}
+
+.qcu-reserve .qcu-member-table > :not(caption) > * > * {
+    padding: .5rem .6rem;
+}
+
+.qcu-reserve .qcu-member-table tbody tr:nth-child(even) > * {
+    background: var(--qcu-card-soft);
+}
+
+.qcu-reserve .qcu-member-table tbody td {
+    border-color: #e8edf3;
+}
+
+.qcu-reserve .qcu-reserve-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* Rules sit beside the form on wide screens and follow the scroll */
+.qcu-reserve .qcu-rules-side .card-body {
+    padding: 1.25rem;
+}
+
+@media (min-width: 992px) {
+    .qcu-reserve .qcu-rules-side {
+        position: sticky;
+        top: 16px;
+    }
+}
+
+@media (max-width: 575px) {
+    .qcu-reserve .qcu-reserve-actions .btn {
+        flex: 1 1 100%;
+    }
+}

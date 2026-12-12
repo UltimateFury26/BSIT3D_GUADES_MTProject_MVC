@@ -68,145 +68,188 @@
     </div>
 }
 
-@* ---- Library rules ---- *@
-<div class="card qcu-rules mb-3">
-    <div class="card-body">
-        <h5 class="card-title">Library rules</h5>
-        @Html.Raw(Model.RulesHtml ?? string.Empty)
-    </div>
-</div>
-
 @using (Html.BeginForm("Reserve", "Student", FormMethod.Post,
-                      new { @class = "qcu-steps", id = "qcuReserveForm", novalidate = "novalidate" }))
+                      new { @class = "qcu-reserve", id = "qcuReserveForm", novalidate = "novalidate" }))
 {
     @Html.AntiForgeryToken()
 
     @* pnlForm was shown even when restricted, with Enabled = false. *@
     <fieldset @(Model.IsRestricted ? "disabled" : null) class="border-0 p-0 m-0">
+        <div class="row g-4">
 
-        <h5 class="qcu-section">Requester</h5>
-        <div class="qcu-soft">
-            <dl class="row mb-0">
-                <dt class="col-sm-3">Name</dt>
-                <dd class="col-sm-9">@requesterName</dd>
-                <dt class="col-sm-3">ID / Student number</dt>
-                <dd class="col-sm-9">@(Model.Requester == null ? "" : Model.Requester.StudentNumber)</dd>
-                <dt class="col-sm-3">Email</dt>
-                <dd class="col-sm-9">@(Model.Requester == null ? "" : Model.Requester.Email)</dd>
-                <dt class="col-sm-3">Program</dt>
-                <dd class="col-sm-9">@(Model.Requester == null ? "" : Model.Requester.Program)</dd>
-                <dt class="col-sm-3">Requester type</dt>
-                <dd class="col-sm-9">@(Model.Requester == null ? "" : Model.Requester.RequesterType)</dd>
-            </dl>
-        </div>
+            @* ============ Left: the form ============ *@
+            <div class="col-lg-8">
 
-        <h5 class="qcu-section mt-4">Reservation details</h5>
-        <div class="row g-3 mb-3">
-            <div class="col-md-4">
-                <label class="form-label" for="Date">Date</label>
-                <input type="date" id="Date" name="Date" class="form-control"
-                       value="@bookingDayText" />
+                @* ---- 1. Requester ---- *@
+                <div class="card qcu-reserve-card mb-4">
+                    <div class="card-header">
+                        <span class="qcu-step-num">1</span><strong>Requester</strong>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <div class="qcu-info-label">Name</div>
+                                <div class="qcu-info-value">@requesterName</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="qcu-info-label">ID / Student number</div>
+                                <div class="qcu-info-value">@Model.Requester.StudentNumber</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="qcu-info-label">Email</div>
+                                <div class="qcu-info-value text-break">@Model.Requester.Email</div>
+                            </div>
+                            <div class="col-sm-3">
+                                <div class="qcu-info-label">Program</div>
+                                <div class="qcu-info-value">@Model.Requester.Program</div>
+                            </div>
+                            <div class="col-sm-3">
+                                <div class="qcu-info-label">Requester type</div>
+                                <div class="qcu-info-value">@Model.Requester.RequesterType</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                @* ---- 2. Reservation details ---- *@
+                <div class="card qcu-reserve-card mb-4">
+                    <div class="card-header">
+                        <span class="qcu-step-num">2</span><strong>Reservation details</strong>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label" for="Date">Date</label>
+                                <input type="date" id="Date" name="Date" class="form-control"
+                                       value="@bookingDayText" />
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label" for="RoomId">Room</label>
+                                <select id="RoomId" name="RoomId" class="form-select">
+                                    <option value="0">-- Select a room --</option>
+                                    @foreach (var room in Model.Rooms)
+                                    {
+                                        <option value="@room.RoomID" selected="@(room.RoomID == Model.RoomId ? "selected" : null)">@room.RoomName (@room.MinCapacity-@room.MaxCapacity persons)</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label" for="TimeSlotId">Time slot</label>
+                                <select id="TimeSlotId" name="TimeSlotId" class="form-select">
+                                    <option value="0">-- Select a time slot --</option>
+                                    @foreach (var slot in Model.TimeSlots)
+                                    {
+                                        <option value="@slot.TimeSlotID" selected="@(slot.TimeSlotID == Model.TimeSlotId ? "selected" : null)">@Model.SlotLabel(slot.TimeSlotID)</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+                        <p class="qcu-hint mb-3">
+                            Not sure which slot is free?
+                            <a href="@Url.Action("Index", "Availability")">View the availability grid</a>.
+                        </p>
+
+                        <div>
+                            <label class="form-label" for="Purpose">Purpose</label>
+                            <textarea id="Purpose" name="Purpose" rows="3" maxlength="@Model.MaxPurposeLength"
+                                      class="form-control">@Model.Purpose</textarea>
+                            <div class="form-text">Maximum @Model.MaxPurposeLength characters.</div>
+                        </div>
+                    </div>
+                </div>
+
+                @* ---- 3. Group members ---- *@
+                <div class="card qcu-reserve-card mb-4">
+                    <div class="card-header">
+                        <span class="qcu-step-num">3</span><strong>Group members</strong>
+                    </div>
+                    <div class="card-body">
+                        <div class="qcu-members-top mb-3">
+                            <div>
+                                <label class="form-label" for="NumberOfMembers">Number of members (including you)</label>
+                                <select id="NumberOfMembers" name="NumberOfMembers" class="form-select"
+                                        data-qcu-members="qcuMemberBody">
+                                    @for (var n = Model.MinMembers; n <= Model.MaxMembers; n++)
+                                    {
+                                        <option value="@n" selected="@(n == Model.NumberOfMembers ? "selected" : null)">@n</option>
+                                    }
+                                </select>
+                            </div>
+                            <p class="qcu-hint mb-0">Enter every member of the group, starting with yourself.</p>
+                        </div>
+
+                        <div class="table-responsive qcu-member-wrap">
+                            <table class="table table-sm align-middle mb-0 qcu-member-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" style="width:50px;">#</th>
+                                        <th scope="col">Last name</th>
+                                        <th scope="col">First name</th>
+                                        <th scope="col" style="width:110px;">M.I.</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="qcuMemberBody">
+                                    @for (var i = 0; i < rowCount; i++)
+                                    {
+                                        var member = i < memberRows.Count ? memberRows[i] : null;
+
+                                        <tr class="qcu-member-row">
+                                            <td class="qcu-member-num">@(i + 1)</td>
+                                            <td>
+                                                <input type="text" class="form-control" maxlength="60"
+                                                       name="Members[@i].LastName"
+                                                       value="@(member == null ? "" : member.LastName)"
+                                                       aria-label="Member @(i + 1) last name" />
+                                            </td>
+                                            <td>
+                                                <input type="text" class="form-control" maxlength="60"
+                                                       name="Members[@i].FirstName"
+                                                       value="@(member == null ? "" : member.FirstName)"
+                                                       aria-label="Member @(i + 1) first name" />
+                                            </td>
+                                            <td>
+                                                <input type="text" class="form-control" maxlength="5"
+                                                       name="Members[@i].MI"
+                                                       value="@(member == null ? "" : member.MI)"
+                                                       aria-label="Member @(i + 1) middle initial" />
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                @* ---- Actions ---- *@
+                <div class="qcu-reserve-actions">
+                    <button type="submit" class="btn btn-cta btn-lg">Submit Request</button>
+                    @* btnReset_Click did Response.Redirect back to a clean Reserve page. *@
+                    @if (Model.IsRestricted)
+                    {
+                        <a class="btn btn-outline-secondary btn-lg disabled" disabled="disabled" aria-disabled="true">Reset form</a>
+                    }
+                    else
+                    {
+                        <a href="@Url.Action("Reserve", "Student")" class="btn btn-outline-secondary btn-lg">Reset form</a>
+                    }
+                </div>
             </div>
 
-            <div class="col-md-4">
-                <label class="form-label" for="RoomId">Room</label>
-                <select id="RoomId" name="RoomId" class="form-select">
-                    <option value="0">-- Select a room --</option>
-                    @foreach (var room in Model.Rooms)
-                    {
-                        <option value="@room.RoomID" selected="@(room.RoomID == Model.RoomId ? "selected" : null)">@room.RoomName (@room.MinCapacity-@room.MaxCapacity persons)</option>
-                    }
-                </select>
+            @* ============ Right: library rules ============ *@
+            <div class="col-lg-4">
+                <div class="card qcu-rules qcu-rules-side">
+                    <div class="card-body">
+                        <h5 class="card-title">Library rules</h5>
+                        @Html.Raw(Model.RulesHtml ?? string.Empty)
+                    </div>
+                </div>
             </div>
 
-            <div class="col-md-4">
-                <label class="form-label" for="TimeSlotId">Time slot</label>
-                <select id="TimeSlotId" name="TimeSlotId" class="form-select">
-                    <option value="0">-- Select a time slot --</option>
-                    @foreach (var slot in Model.TimeSlots)
-                    {
-                        <option value="@slot.TimeSlotID" selected="@(slot.TimeSlotID == Model.TimeSlotId ? "selected" : null)">@Model.SlotLabel(slot.TimeSlotID)</option>
-                    }
-                </select>
-            </div>
         </div>
-
-        <p class="small mb-3">
-            Not sure which slot is free?
-            <a href="@Url.Action("Index", "Availability")">View the availability grid</a>.
-        </p>
-
-        <div class="mb-3">
-            <label class="form-label" for="Purpose">Purpose</label>
-            <textarea id="Purpose" name="Purpose" rows="3" maxlength="@Model.MaxPurposeLength"
-                      class="form-control">@Model.Purpose</textarea>
-            <div class="form-text">Maximum @Model.MaxPurposeLength characters.</div>
-        </div>
-
-        <h5 class="qcu-section mt-4">Group members</h5>
-
-        <div class="mb-3" style="max-width:260px;">
-            <label class="form-label" for="NumberOfMembers">Number of members (including you)</label>
-            <select id="NumberOfMembers" name="NumberOfMembers" class="form-select"
-                    data-qcu-members="qcuMemberBody">
-                @for (var n = Model.MinMembers; n <= Model.MaxMembers; n++)
-                {
-                    <option value="@n" selected="@(n == Model.NumberOfMembers ? "selected" : null)">@n</option>
-                }
-            </select>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-sm table-bordered align-middle">
-                <thead class="table-light">
-                    <tr>
-                        <th scope="col" style="width:50px;">#</th>
-                        <th scope="col">Last name</th>
-                        <th scope="col">First name</th>
-                        <th scope="col" style="width:110px;">M.I.</th>
-                    </tr>
-                </thead>
-                <tbody id="qcuMemberBody">
-                    @for (var i = 0; i < rowCount; i++)
-                    {
-                        var member = i < memberRows.Count ? memberRows[i] : null;
-
-                        <tr class="qcu-member-row">
-                            <td class="qcu-member-num">@(i + 1)</td>
-                            <td>
-                                <input type="text" class="form-control" maxlength="60"
-                                       name="Members[@i].LastName"
-                                       value="@(member == null ? "" : member.LastName)"
-                                       aria-label="Member @(i + 1) last name" />
-                            </td>
-                            <td>
-                                <input type="text" class="form-control" maxlength="60"
-                                       name="Members[@i].FirstName"
-                                       value="@(member == null ? "" : member.FirstName)"
-                                       aria-label="Member @(i + 1) first name" />
-                            </td>
-                            <td>
-                                <input type="text" class="form-control" maxlength="5"
-                                       name="Members[@i].MI"
-                                       value="@(member == null ? "" : member.MI)"
-                                       aria-label="Member @(i + 1) middle initial" />
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-
-        <button type="submit" class="btn btn-cta btn-lg">Submit Request</button>
-        @* btnReset_Click did Response.Redirect back to a clean Reserve page. *@
-        @if (Model.IsRestricted)
-        {
-            <a class="btn btn-outline-secondary btn-lg disabled" disabled="disabled" aria-disabled="true">Reset form</a>
-        }
-        else
-        {
-            <a href="@Url.Action("Reserve", "Student")" class="btn btn-outline-secondary btn-lg">Reset form</a>
-        }
     </fieldset>
 }
 
