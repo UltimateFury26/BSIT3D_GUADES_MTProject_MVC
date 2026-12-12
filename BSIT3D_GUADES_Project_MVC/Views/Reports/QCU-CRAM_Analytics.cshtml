@@ -1,33 +1,95 @@
 ﻿@model BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels.QCUCRAMAnalyticsViewModel
 @using System
+@using System.Collections.Generic
 @using System.Globalization
 @using System.Linq
+@using BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels
+@functions {
+    // One palette for the charts (JavaScript below) and the colour dots in the tables.
+    static readonly string[] Palette = { "#155da8", "#397fbd", "#69a3d4", "#f0a34a", "#e16b5a", "#6c8c78", "#8b79b5", "#9aa7b5", "#d0a34b", "#4c9b9b" };
+}
+
+@* A breakdown table: label | count | share (with a bar) and a total row. It doubles as the chart legend. *@
+@helper BreakdownTable(QCUCRAMBarTable t, string labelHeader, string valueHeader, bool swatch)
+{
+    CultureInfo inv = CultureInfo.InvariantCulture;
+    List<QCUCRAMBarRow> rows = (t == null || t.Rows == null) ? new List<QCUCRAMBarRow>() : t.Rows;
+    int sum = rows.Sum(r => r.Total);
+
+    if (rows.Count == 0)
+    {
+        <p class="rp-empty">No data for this range.</p>
+    }
+    else
+    {
+        <div class="rp-table-wrap">
+            <table class="rp-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@labelHeader</th>
+                        <th scope="col" class="rp-num">@valueHeader</th>
+                        <th scope="col" class="rp-share">Share</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < rows.Count; i++)
+                    {
+                        double share = sum == 0 ? 0 : rows[i].Total * 100.0 / sum;
+                        <tr>
+                            <td>
+                                @if (swatch)
+                                {
+                                    <span class="rp-dot" style="background:@Palette[i % Palette.Length]"></span>
+                                }
+                                @(string.IsNullOrWhiteSpace(rows[i].Label) ? "Not specified" : rows[i].Label)
+                            </td>
+                            <td class="rp-num">@rows[i].Total.ToString("N0", inv)</td>
+                            <td class="rp-share">
+                                <span class="rp-pct">@share.ToString("0.0", inv)%</span>
+                                <span class="rp-bar"><span class="rp-bar-fill" style="width:@(share.ToString("0.#", inv))%"></span></span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th scope="row">Total</th>
+                        <td class="rp-num">@sum.ToString("N0", inv)</td>
+                        <td class="rp-share"><span class="rp-pct">100%</span></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+}
+
 @{
     /* =====================================================================
        QCU-CRAM  |  Views/Reports/QCU-CRAM_Analytics.cshtml
        ---------------------------------------------------------------------
-       One-to-one port of Guades_QCUCram_Reports/Guades_QCUCram_Analytics.aspx.
+       Analytics, laid out for reading:
 
-       Same markup and classes as the .aspx, in the same order:
-         page head                  qcu-page-head  h2 + p
-         date filter                qcu-toolbar mb-3 > row g-3 (From, To, buttons)
-         "Showing reservations..."  p.qcu-range
-         summary cards              qcu-stat qcu-stat-<colour>  (4 + 3)
-         cards                      Status, Month, Weekday, Peak slots (col-lg-6),
-                                    Room utilization (col-12), Program, Decisions,
-                                    No-shows per student, Top repeat bookers (col-lg-6)
+         1  filter bar             From / To / Apply + preset buttons (active one highlighted)
+         2  At a glance            4 key figures + 3 highlights
+         3  Booking outcomes       Status breakdown, Library assistant decisions
+         4  Demand over time       Per month, per weekday, peak time slots
+         5  Room utilization       chart + Booked / Available / Utilization table
+         6  Who is booking         Per program, top repeat bookers, no-shows per student
 
-       The five-bar-column tables come from _QCU-CRAM_BarTable.cshtml. Room
-       utilization has its own columns in the original (Booked / Available /
-       Utilization % + bar), so it is written out here.
-
-       Original range errors (lblMessage -> toast) are flashed by the controller.
+       Every chart sits next to (or above) the table with the exact numbers, and
+       the table doubles as the legend, so a figure never has to be guessed from
+       the picture. Same data and same controller as before; only this view changed.
        ===================================================================== */
 
     ViewBag.Title = "Analytics";
 
     CultureInfo inv = CultureInfo.InvariantCulture;
     string dash = "\u2014";
+
+    var roomRowsList = Model.RoomRows ?? new List<BSIT3D_GUADES_Project_MVC.QCUCRAM_Data.QCUCRAM_RoomUtilizationRow>();
+    int roomChartHeight = Math.Max(240, roomRowsList.Count * 46 + 70);
+
+    Func<string, string> presetCss = key => string.Equals(Model.Preset, key, StringComparison.OrdinalIgnoreCase) ? "is-active" : string.Empty;
 }
 
 <div class="qcu-page-head">
@@ -35,212 +97,407 @@
     <p>Booking trends, room utilization and no-show statistics</p>
 </div>
 
-@* ================= Date range filter ================= *@
-<form method="get" action="@Url.Action("Analytics", "Reports")" class="qcu-toolbar mb-3">
-    <div class="row g-3 align-items-end">
-        <div class="col-md-3">
-            <label for="txtFrom" class="form-label">From date</label>
-            <input type="date" id="txtFrom" name="from" class="form-control" data-live-btn="btnApply"
-                   value="@Model.From.ToString("yyyy-MM-dd", inv)" />
-        </div>
-        <div class="col-md-3">
-            <label for="txtTo" class="form-label">To date</label>
-            <input type="date" id="txtTo" name="to" class="form-control" data-live-btn="btnApply"
-                   value="@Model.To.ToString("yyyy-MM-dd", inv)" />
-        </div>
-        <div class="col-md-6">
-            <button type="submit" id="btnApply" class="btn btn-primary me-2">Apply</button>
-            <a id="btnLast30" class="btn btn-outline-secondary me-1" href="@Url.Action("Analytics", "Reports", new { range = "last30" })">Last 30 days</a>
-            <a id="btnThisMonth" class="btn btn-outline-secondary me-1" href="@Url.Action("Analytics", "Reports", new { range = "month" })">This month</a>
-            <a id="btnAllTime" class="btn btn-outline-secondary" href="@Url.Action("Analytics", "Reports", new { range = "all" })">All time</a>
-        </div>
+@* ================= 1. Filter bar ================= *@
+<form method="get" action="@Url.Action("Analytics", "Reports")" class="rp-filter no-print">
+    <div class="rp-field">
+        <label for="txtFrom" class="form-label">From date</label>
+        <input type="date" id="txtFrom" name="from" class="form-control" data-live-btn="btnApply"
+               value="@Model.From.ToString("yyyy-MM-dd", inv)" />
+    </div>
+    <div class="rp-field">
+        <label for="txtTo" class="form-label">To date</label>
+        <input type="date" id="txtTo" name="to" class="form-control" data-live-btn="btnApply"
+               value="@Model.To.ToString("yyyy-MM-dd", inv)" />
+    </div>
+    <div class="rp-field rp-field-btn">
+        <button type="submit" id="btnApply" class="btn btn-primary">Apply</button>
+    </div>
+    <div class="rp-presets" role="group" aria-label="Quick ranges">
+        <a id="btnLast30" class="btn btn-outline-secondary @(presetCss("last30"))" href="@Url.Action("Analytics", "Reports", new { range = "last30" })">Last 30 days</a>
+        <a id="btnThisMonth" class="btn btn-outline-secondary @(presetCss("month"))" href="@Url.Action("Analytics", "Reports", new { range = "month" })">This month</a>
+        <a id="btnAllTime" class="btn btn-outline-secondary @(presetCss("all"))" href="@Url.Action("Analytics", "Reports", new { range = "all" })">All time</a>
     </div>
 </form>
 
 @if (Model.HasResults)
 {
-    <p class="qcu-range">Showing reservations dated <strong>@Model.RangeText</strong></p>
-
-    @* ================= Summary cards ================= *@
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-lg-3">
-            <div class="card card-body qcu-stat qcu-stat-blue h-100">
-                <div class="stat-label">Total bookings</div>
-                <div class="stat-value">@Model.TotalBookings.ToString("N0", inv)</div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="card card-body qcu-stat qcu-stat-orange h-100">
-                <div class="stat-label">No-show rate</div>
-                <div class="stat-value">@(Model.NoShowPct.HasValue ? Model.NoShowPct.Value.ToString("0.0", inv) + "%" : dash)</div>
-                <div class="stat-note">@Model.Forfeited.ToString(inv) forfeited of @Model.ApprovedOrLater.ToString(inv) approved or later</div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="card card-body qcu-stat qcu-stat-red h-100">
-                <div class="stat-label">Currently restricted</div>
-                <div class="stat-value">@Model.CurrentlyRestricted.ToString("N0", inv)</div>
-                <div class="stat-note">Right now (not affected by the date range)</div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="card card-body qcu-stat qcu-stat-green h-100">
-                <div class="stat-label">Average group size</div>
-                <div class="stat-value">@(Model.AverageGroupSize.HasValue ? Model.AverageGroupSize.Value.ToString("0.0", inv) : dash)</div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card card-body qcu-stat qcu-stat-blue h-100">
-                <div class="stat-label">Most booked room</div>
-                <div class="stat-value">@Model.MostRoom</div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card card-body qcu-stat qcu-stat-grey h-100">
-                <div class="stat-label">Least booked room</div>
-                <div class="stat-value">@Model.LeastRoom</div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card card-body qcu-stat qcu-stat-orange h-100">
-                <div class="stat-label">Peak time slot</div>
-                <div class="stat-value">@Model.PeakSlot</div>
-            </div>
-        </div>
+    <div class="rp-rangebar">
+        <p class="rp-range">Showing reservations dated <strong>@Model.RangeText</strong></p>
+        <nav class="rp-jump no-print" aria-label="Jump to section">
+            <a href="#rp-overview">Overview</a>
+            <a href="#rp-outcomes">Outcomes</a>
+            <a href="#rp-demand">Demand</a>
+            <a href="#rp-rooms">Rooms</a>
+            <a href="#rp-people">People</a>
+        </nav>
     </div>
 
-    @* ================= Visual analytics ================= *@
-    <div class="row g-3 qcu-report-charts">
-        <div class="col-lg-6">
-            <div class="card h-100">
-                <div class="card-header">Status breakdown</div>
-                <div class="card-body chart-card-body"><div class="chart-wrap chart-wrap-doughnut"><canvas id="statusChart" role="img" aria-label="Doughnut chart showing booking totals by status"></canvas></div></div>
+    @* ================= 2. At a glance ================= *@
+    <section class="rp-section" id="rp-overview">
+        <h3 class="rp-section-title">At a glance</h3>
+
+        <div class="rp-kpis">
+            <div class="rp-kpi rp-kpi-blue">
+                <div class="rp-kpi-label">Total bookings</div>
+                <div class="rp-kpi-value">@Model.TotalBookings.ToString("N0", inv)</div>
+                <div class="rp-kpi-note">All statuses in this range</div>
             </div>
-        </div>
-        <div class="col-lg-6">
-            <div class="card h-100">
-                <div class="card-header">Bookings per month</div>
-                <div class="card-body chart-card-body"><div class="chart-wrap"><canvas id="monthChart" role="img" aria-label="Line chart showing bookings per month"></canvas></div></div>
+            <div class="rp-kpi rp-kpi-orange">
+                <div class="rp-kpi-label">No-show rate</div>
+                <div class="rp-kpi-value">@(Model.NoShowPct.HasValue ? Model.NoShowPct.Value.ToString("0.0", inv) + "%" : dash)</div>
+                <div class="rp-kpi-note">@Model.Forfeited.ToString("N0", inv) forfeited of @Model.ApprovedOrLater.ToString("N0", inv) approved or later</div>
             </div>
-        </div>
-        <div class="col-lg-6">
-            <div class="card h-100">
-                <div class="card-header">Bookings per weekday</div>
-                <div class="card-body chart-card-body"><div class="chart-wrap"><canvas id="weekdayChart" role="img" aria-label="Column chart showing bookings per weekday"></canvas></div></div>
+            <div class="rp-kpi rp-kpi-red">
+                <div class="rp-kpi-label">Currently restricted</div>
+                <div class="rp-kpi-value">@Model.CurrentlyRestricted.ToString("N0", inv)</div>
+                <div class="rp-kpi-note">Right now (not affected by the date range)</div>
             </div>
-        </div>
-        <div class="col-lg-6">
-            <div class="card h-100">
-                <div class="card-header">Peak time slots (booked or forfeited)</div>
-                <div class="card-body chart-card-body"><div class="chart-wrap"><canvas id="timeChart" role="img" aria-label="Column chart showing demand by time slot"></canvas></div></div>
-            </div>
-        </div>
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header">Room utilization (confirmed bookings vs. available slots)</div>
-                <div class="card-body"><div class="chart-wrap chart-wrap-room"><canvas id="roomChart" role="img" aria-label="Horizontal bar chart showing room utilization percentages"></canvas></div></div>
-            </div>
-        </div>
-        <div class="col-lg-6">
-            <div class="card h-100">
-                <div class="card-header">Bookings per program</div>
-                <div class="card-body chart-card-body"><div class="chart-wrap chart-wrap-doughnut"><canvas id="programChart" role="img" aria-label="Doughnut chart showing bookings by program"></canvas></div></div>
-            </div>
-        </div>
-        <div class="col-lg-6">
-            <div class="card h-100">
-                <div class="card-header">Library assistant decisions</div>
-                <div class="card-body chart-card-body"><div class="chart-wrap chart-wrap-doughnut"><canvas id="decisionChart" role="img" aria-label="Pie chart showing library assistant decisions"></canvas></div></div>
+            <div class="rp-kpi rp-kpi-green">
+                <div class="rp-kpi-label">Average group size</div>
+                <div class="rp-kpi-value">@(Model.AverageGroupSize.HasValue ? Model.AverageGroupSize.Value.ToString("0.0", inv) : dash)</div>
+                <div class="rp-kpi-note">Members per booking</div>
             </div>
         </div>
 
-        @* ================= Plain tables ================= *@
-        <div class="col-lg-6">
-            <div class="card mb-3">
-                <div class="card-header">No-shows per student</div>
-                <div class="card-body p-2">
-                    <div class="table-responsive">
-                        <table class="table table-sm table-bordered table-striped mb-0">
-                            @if (Model.NoShowsPerStudent == null || Model.NoShowsPerStudent.Count == 0)
-                            {
-                                <tbody><tr><td>No forfeited reservations in this range.</td></tr></tbody>
-                            }
-                            else
-                            {
-                                <thead>
-                                    <tr>
-                                        <th scope="col">ID / Student No.</th>
-                                        <th scope="col">Name</th>
-                                        <th scope="col" style="width:100px;">Forfeitures</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var row in Model.NoShowsPerStudent)
-                                    {
-                                        <tr>
-                                            <td>@row.StudentNumber</td>
-                                            <td>@row.Student</td>
-                                            <td style="width:100px;">@row.Forfeitures.ToString(inv)</td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            }
-                        </table>
-                    </div>
+        <div class="rp-highlights">
+            <div class="rp-hl">
+                <span class="rp-hl-label">Most booked room</span>
+                <span class="rp-hl-value">@Model.MostRoom</span>
+            </div>
+            <div class="rp-hl">
+                <span class="rp-hl-label">Least booked room</span>
+                <span class="rp-hl-value">@Model.LeastRoom</span>
+            </div>
+            <div class="rp-hl">
+                <span class="rp-hl-label">Peak time slot</span>
+                <span class="rp-hl-value">@Model.PeakSlot</span>
+            </div>
+        </div>
+    </section>
+
+    @* ================= 3. Booking outcomes ================= *@
+    <section class="rp-section" id="rp-outcomes">
+        <h3 class="rp-section-title">Booking outcomes</h3>
+        <p class="rp-section-sub">How requests ended up, and what the library assistants decided.</p>
+
+        <div class="rp-grid rp-grid-2">
+            <div class="rp-panel">
+                <div class="rp-panel-head">Status breakdown</div>
+                <div class="rp-panel-body">
+                    <div class="rp-chart rp-chart-round"><canvas id="statusChart" role="img" aria-label="Doughnut chart showing booking totals by status"></canvas></div>
+                    @BreakdownTable(Model.StatusBreakdown, "Status", "Bookings", true)
+                </div>
+            </div>
+            <div class="rp-panel">
+                <div class="rp-panel-head">Library assistant decisions</div>
+                <div class="rp-panel-body">
+                    <div class="rp-chart rp-chart-round"><canvas id="decisionChart" role="img" aria-label="Pie chart showing library assistant decisions"></canvas></div>
+                    @BreakdownTable(Model.AdminDecisions, "Decision", "Count", true)
                 </div>
             </div>
         </div>
+    </section>
 
-        <div class="col-lg-6">
-            <div class="card mb-3">
-                <div class="card-header">Top repeat bookers (top 10)</div>
-                <div class="card-body p-2">
-                    <div class="table-responsive">
-                        <table class="table table-sm table-bordered table-striped mb-0">
-                            @if (Model.TopRepeatBookers == null || Model.TopRepeatBookers.Count == 0)
-                            {
-                                <tbody><tr><td>No reservations in this range.</td></tr></tbody>
-                            }
-                            else
-                            {
+    @* ================= 4. Demand over time ================= *@
+    <section class="rp-section" id="rp-demand">
+        <h3 class="rp-section-title">Demand over time</h3>
+        <p class="rp-section-sub">When people book: by month, by weekday and by time slot.</p>
+
+        <div class="rp-panel rp-gap">
+            <div class="rp-panel-head">Bookings per month</div>
+            <div class="rp-panel-body">
+                <div class="rp-chart rp-chart-wide"><canvas id="monthChart" role="img" aria-label="Line chart showing bookings per month"></canvas></div>
+                <details class="rp-details">
+                    <summary>Show the monthly figures</summary>
+                    @BreakdownTable(Model.BookingsPerMonth, "Month", "Bookings", false)
+                </details>
+            </div>
+        </div>
+
+        <div class="rp-grid rp-grid-2">
+            <div class="rp-panel">
+                <div class="rp-panel-head">Bookings per weekday</div>
+                <div class="rp-panel-body">
+                    <div class="rp-chart"><canvas id="weekdayChart" role="img" aria-label="Column chart showing bookings per weekday"></canvas></div>
+                    @BreakdownTable(Model.BookingsPerWeekday, "Weekday", "Bookings", false)
+                </div>
+            </div>
+            <div class="rp-panel">
+                <div class="rp-panel-head">Peak time slots <span class="rp-panel-note">booked or forfeited</span></div>
+                <div class="rp-panel-body">
+                    <div class="rp-chart"><canvas id="timeChart" role="img" aria-label="Column chart showing demand by time slot"></canvas></div>
+                    @BreakdownTable(Model.PeakTimeSlots, "Time slot", "Bookings", false)
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ================= 5. Room utilization ================= *@
+    <section class="rp-section" id="rp-rooms">
+        <h3 class="rp-section-title">Room utilization</h3>
+        <p class="rp-section-sub">Confirmed bookings compared with the slots that were available in the range.</p>
+
+        <div class="rp-panel">
+            <div class="rp-panel-body rp-split">
+                <div class="rp-chart" style="height:@(roomChartHeight)px"><canvas id="roomChart" role="img" aria-label="Horizontal bar chart showing room utilization percentages"></canvas></div>
+
+                @if (roomRowsList.Count == 0)
+                {
+                    <p class="rp-empty">No room utilization data available for this period.</p>
+                }
+                else
+                {
+                    <div class="rp-table-wrap">
+                        <table class="rp-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Room</th>
+                                    <th scope="col" class="rp-num">Booked</th>
+                                    <th scope="col" class="rp-num">Available</th>
+                                    <th scope="col" class="rp-share">Utilization</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var r in roomRowsList)
+                                {
+                                    double u = r.UtilizationPct.HasValue ? (double)r.UtilizationPct.Value : 0;
+                                    double uw = Math.Max(0, Math.Min(100, u));
+                                    <tr>
+                                        <td>@r.RoomName</td>
+                                        <td class="rp-num">@r.Booked.ToString("N0", inv)</td>
+                                        <td class="rp-num">@r.Available.ToString("N0", inv)</td>
+                                        <td class="rp-share">
+                                            <span class="rp-pct">@(r.UtilizationPct.HasValue ? u.ToString("0.0", inv) + "%" : dash)</span>
+                                            <span class="rp-bar"><span class="rp-bar-fill" style="width:@(uw.ToString("0.#", inv))%"></span></span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+
+    @* ================= 6. Who is booking ================= *@
+    <section class="rp-section" id="rp-people">
+        <h3 class="rp-section-title">Who is booking</h3>
+        <p class="rp-section-sub">Programs, the most frequent bookers, and students with forfeited bookings.</p>
+
+        <div class="rp-panel rp-gap">
+            <div class="rp-panel-head">Bookings per program</div>
+            <div class="rp-panel-body rp-split">
+                <div class="rp-chart rp-chart-round"><canvas id="programChart" role="img" aria-label="Doughnut chart showing bookings by program"></canvas></div>
+                @BreakdownTable(Model.BookingsPerProgram, "Program", "Bookings", true)
+            </div>
+        </div>
+
+        <div class="rp-grid rp-grid-2">
+            <div class="rp-panel">
+                <div class="rp-panel-head">Top repeat bookers <span class="rp-panel-note">top 10</span></div>
+                <div class="rp-panel-body">
+                    @if (Model.TopRepeatBookers == null || Model.TopRepeatBookers.Count == 0)
+                    {
+                        <p class="rp-empty">No reservations in this range.</p>
+                    }
+                    else
+                    {
+                        int rank = 0;
+                        <div class="rp-table-wrap">
+                            <table class="rp-table rp-ranked">
                                 <thead>
                                     <tr>
+                                        <th scope="col" class="rp-rank">#</th>
                                         <th scope="col">ID / Student No.</th>
                                         <th scope="col">Name</th>
-                                        <th scope="col" style="width:100px;">Bookings</th>
+                                        <th scope="col" class="rp-num">Bookings</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @foreach (var row in Model.TopRepeatBookers)
                                     {
+                                        rank++;
                                         <tr>
+                                            <td class="rp-rank">@rank</td>
                                             <td>@row.StudentNumber</td>
                                             <td>@row.FullName</td>
-                                            <td style="width:100px;">@row.Total.ToString(inv)</td>
+                                            <td class="rp-num">@row.Total.ToString("N0", inv)</td>
                                         </tr>
                                     }
                                 </tbody>
-                            }
-                        </table>
-                    </div>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="rp-panel">
+                <div class="rp-panel-head">No-shows per student <span class="rp-panel-note">forfeited bookings</span></div>
+                <div class="rp-panel-body">
+                    @if (Model.NoShowsPerStudent == null || Model.NoShowsPerStudent.Count == 0)
+                    {
+                        <p class="rp-empty">No forfeited reservations in this range.</p>
+                    }
+                    else
+                    {
+                        int rank2 = 0;
+                        <div class="rp-table-wrap @(Model.NoShowsPerStudent.Count > 10 ? "rp-scroll" : "")">
+                            <table class="rp-table rp-ranked">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="rp-rank">#</th>
+                                        <th scope="col">ID / Student No.</th>
+                                        <th scope="col">Name</th>
+                                        <th scope="col" class="rp-num">Forfeitures</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var row in Model.NoShowsPerStudent)
+                                    {
+                                        rank2++;
+                                        <tr>
+                                            <td class="rp-rank">@rank2</td>
+                                            <td>@row.StudentNumber</td>
+                                            <td>@row.Student</td>
+                                            <td class="rp-num">@row.Forfeitures.ToString("N0", inv)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 }
 
 @section scripts {
     <style>
-        .qcu-report-charts .card { min-width: 0; }
-        .qcu-report-charts .card-header { font-weight: 600; }
-        .chart-card-body { padding: 1rem; }
-        .chart-wrap { position: relative; width: 100%; height: 290px; }
-        .chart-wrap-doughnut { height: 310px; }
-        .chart-wrap-room { height: 330px; }
-        .chart-wrap canvas { max-width: 100%; }
+        /* ---------- Filter bar ---------- */
+        .rp-filter {
+            display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px;
+            background: var(--qcu-card-soft); border: 1px solid #dfe5ee; border-radius: 8px;
+            padding: 14px 16px; margin-bottom: 14px;
+        }
+        .rp-field { min-width: 170px; }
+        .rp-field .form-label { margin-bottom: 4px; font-size: .85rem; font-weight: 600; }
+        .rp-field-btn { min-width: 0; }
+        .rp-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+        .rp-presets .btn.is-active { background: var(--qcu-blue); border-color: var(--qcu-blue); color: #fff; }
+
+        /* ---------- Range line + jump links ---------- */
+        .rp-rangebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 6px; }
+        .rp-range { margin: 0; font-size: .92rem; color: #5b6673; }
+        .rp-range strong { color: var(--qcu-text); }
+        .rp-jump { display: flex; flex-wrap: wrap; gap: 6px; }
+        .rp-jump a {
+            font-size: .8rem; font-weight: 600; text-decoration: none; color: var(--qcu-blue);
+            border: 1px solid #cdd8e6; border-radius: 999px; padding: 3px 12px; background: #fff;
+        }
+        .rp-jump a:hover { background: var(--qcu-blue); color: #fff; border-color: var(--qcu-blue); }
+
+        /* ---------- Sections ---------- */
+        .rp-section { margin-top: 28px; scroll-margin-top: 80px; }
+        .rp-section-title {
+            font-size: 1.2rem; font-weight: 700; color: var(--qcu-blue); margin: 0 0 4px;
+            padding-left: 10px; border-left: 4px solid var(--qcu-orange);
+        }
+        .rp-section-sub { margin: 0 0 12px 14px; font-size: .88rem; color: #5b6673; }
+        .rp-section > .rp-kpis { margin-top: 12px; }
+
+        /* ---------- Key figures ---------- */
+        .rp-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+        .rp-kpi {
+            background: #fff; border: 1px solid #dfe5ee; border-top: 4px solid var(--qcu-blue);
+            border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px;
+        }
+        .rp-kpi-blue { border-top-color: #00509e; }
+        .rp-kpi-orange { border-top-color: #f26a0f; }
+        .rp-kpi-red { border-top-color: #c0392b; }
+        .rp-kpi-green { border-top-color: #1b8a5a; }
+        .rp-kpi-label { font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; font-weight: 700; color: #5b6673; }
+        .rp-kpi-value { font-size: 2rem; line-height: 1.15; font-weight: 700; color: var(--qcu-text); font-variant-numeric: tabular-nums; }
+        .rp-kpi-note { font-size: .8rem; color: #6b7684; margin-top: auto; padding-top: 4px; }
+
+        .rp-highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+        .rp-hl {
+            display: flex; flex-direction: column; gap: 2px; background: var(--qcu-card-soft);
+            border: 1px solid #dfe5ee; border-radius: 8px; padding: 10px 16px;
+        }
+        .rp-hl-label { font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; font-weight: 700; color: #5b6673; }
+        .rp-hl-value { font-size: 1.1rem; font-weight: 600; color: var(--qcu-blue-dark); }
+
+        /* ---------- Panels ---------- */
+        .rp-grid { display: grid; gap: 16px; }
+        .rp-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .rp-gap { margin-bottom: 16px; }
+        .rp-panel { background: #fff; border: 1px solid #dfe5ee; border-radius: 8px; min-width: 0; overflow: hidden; }
+        .rp-panel-head {
+            background: var(--qcu-blue-mid); color: #fff; font-weight: 600; padding: 10px 16px;
+            display: flex; align-items: baseline; gap: 10px;
+        }
+        .rp-panel-note { font-size: .78rem; font-weight: 400; opacity: .85; }
+        .rp-panel-body { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+        .rp-panel-body.rp-split { flex-direction: row; align-items: flex-start; gap: 24px; }
+        .rp-split > .rp-chart { flex: 1 1 45%; min-width: 0; }
+        .rp-split > .rp-table-wrap, .rp-split > .rp-empty { flex: 1 1 55%; min-width: 0; }
+
+        .rp-chart { position: relative; width: 100%; height: 250px; }
+        .rp-chart-round { height: 230px; }
+        .rp-chart-wide { height: 280px; }
+        .rp-chart canvas { max-width: 100%; }
+
+        /* ---------- Tables ---------- */
+        .rp-table-wrap { width: 100%; overflow-x: auto; }
+        /* Ranked lists: fixed row height. Only a list longer than 10 rows scrolls, and it shows exactly 10 rows. */
+        .rp-ranked thead th { height: 36px; padding-top: 0; padding-bottom: 0; }
+        .rp-ranked tbody td { height: 39px; padding-top: 0; padding-bottom: 0; }
+        .rp-scroll { max-height: 428px; overflow-y: auto; }
+        .rp-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+        .rp-table th, .rp-table td { padding: 8px 10px; border-bottom: 1px solid #e6ebf2; vertical-align: middle; text-align: left; }
+        .rp-table thead th {
+            background: #eef3f9; color: var(--qcu-blue-dark); font-weight: 700; font-size: .8rem;
+            text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; position: sticky; top: 0; z-index: 1;
+        }
+        .rp-table tbody tr:nth-child(even) { background: #fafbfd; }
+        .rp-table tbody tr:hover { background: #f1f6fc; }
+        .rp-table tfoot th, .rp-table tfoot td { font-weight: 700; border-top: 2px solid #cdd8e6; border-bottom: 0; background: #f5f8fc; }
+        .rp-num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; width: 1%; }
+        .rp-rank { text-align: center !important; width: 44px; color: #6b7684; font-variant-numeric: tabular-nums; }
+        .rp-share { width: 38%; white-space: nowrap; }
+        .rp-pct { display: inline-block; min-width: 3.6em; text-align: right; font-variant-numeric: tabular-nums; margin-right: 8px; }
+        .rp-bar { display: inline-block; vertical-align: middle; width: calc(100% - 5em); min-width: 40px; height: 8px; background: #e6ebf2; border-radius: 4px; overflow: hidden; }
+        .rp-bar-fill { display: block; height: 100%; background: var(--qcu-blue-title); border-radius: 4px; }
+        .rp-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: baseline; }
+        .rp-empty { margin: 0; color: #6b7684; text-align: center; padding: 12px 0; }
+
+        .rp-details > summary { cursor: pointer; font-weight: 600; color: var(--qcu-blue-title); margin-bottom: 10px; }
+        .rp-details[open] > summary { margin-bottom: 12px; }
+
+        /* ---------- Responsive ---------- */
+        @@media (max-width: 1199.98px) {
+            .rp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @@media (max-width: 991.98px) {
+            .rp-grid-2 { grid-template-columns: 1fr; }
+            .rp-panel-body.rp-split { flex-direction: column; align-items: stretch; }
+            .rp-presets { margin-left: 0; }
+        }
         @@media (max-width: 575.98px) {
-            .chart-wrap, .chart-wrap-doughnut { height: 260px; }
-            .chart-wrap-room { height: 300px; }
+            .rp-kpis, .rp-highlights { grid-template-columns: 1fr; }
+            .rp-field { min-width: 100%; }
+            .rp-kpi-value { font-size: 1.7rem; }
+        }
+
+        /* ---------- Print ---------- */
+        @@media print {
+            .no-print { display: none !important; }
+            .rp-panel, .rp-kpi, .rp-hl { break-inside: avoid; }
+            .rp-grid-2 { grid-template-columns: 1fr 1fr; }
+            .rp-panel-head { background: #fff !important; color: #000 !important; border-bottom: 2px solid #000; }
+            .rp-scroll { max-height: none; overflow: visible; }
         }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -248,7 +505,7 @@
         (function () {
             if (typeof Chart === "undefined") return;
 
-            var palette = ["#155da8", "#397fbd", "#69a3d4", "#f0a34a", "#e16b5a", "#6c8c78", "#8b79b5", "#9aa7b5", "#d0a34b", "#4c9b9b"];
+            var palette = @Html.Raw(Json.Encode(Palette));
             var gridColor = "rgba(25, 55, 85, .10)";
             var axisFont = { family: "inherit", size: 12 };
             var numberFormat = function (value) { return Number(value).toLocaleString(); };
@@ -260,25 +517,26 @@
                     values: rows.map(function (r) { return Number(r.Total) || 0; })
                 };
             }
+            function emptyMessage(canvas, text) {
+                var message = document.createElement("p");
+                message.className = "rp-empty";
+                message.textContent = text;
+                canvas.parentNode.replaceChild(message, canvas);
+            }
             function makeChart(id, type, data, options) {
                 var canvas = document.getElementById(id);
-                if (!canvas || !data.labels.length) {
-                    if (canvas) {
-                        var message = document.createElement("p");
-                        message.className = "text-muted text-center mb-0";
-                        message.textContent = "No data available for this period.";
-                        canvas.parentNode.replaceChild(message, canvas);
-                    }
-                    return;
-                }
+                if (!canvas) return;
+                if (!data.labels.length) { emptyMessage(canvas, "No data available for this period."); return; }
+                var round = type === "doughnut" || type === "pie";
                 var defaults = {
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { display: type === "doughnut" || type === "pie", position: "bottom", labels: { usePointStyle: true, padding: 16, font: axisFont } },
+                        // The table beside each round chart is its legend (same colours, plus the numbers).
+                        legend: { display: false },
                         tooltip: { callbacks: { label: function (ctx) { return " " + ctx.label + ": " + numberFormat(ctx.parsed.y !== undefined ? ctx.parsed.y : ctx.parsed) + " bookings"; } } }
                     },
-                    scales: type === "doughnut" || type === "pie" ? {} : {
+                    scales: round ? {} : {
                         x: { grid: { display: false }, ticks: { font: axisFont } },
                         y: { beginAtZero: true, grid: { color: gridColor }, ticks: { precision: 0, font: axisFont } }
                     }
@@ -289,12 +547,9 @@
                 var d = source(table);
                 return { labels: d.labels, datasets: [{ data: d.values, backgroundColor: palette, borderColor: "#fff", borderWidth: 2, hoverOffset: 7 }] };
             }
-            function barData(table, horizontal) {
+            function barData(table) {
                 var d = source(table);
-                return {
-                    labels: d.labels,
-                    datasets: [{ label: "Bookings", data: d.values, backgroundColor: horizontal ? "#286eaf" : "#397fbd", borderRadius: 6, maxBarThickness: 34 }]
-                };
+                return { labels: d.labels, datasets: [{ label: "Bookings", data: d.values, backgroundColor: "#397fbd", borderRadius: 6, maxBarThickness: 40 }] };
             }
 
             var status = @Html.Raw(Json.Encode(Model.StatusBreakdown));
@@ -305,17 +560,17 @@
             var decisions = @Html.Raw(Json.Encode(Model.AdminDecisions));
 
             makeChart("statusChart", "doughnut", pieData(status), { cutout: "58%" });
+            makeChart("decisionChart", "pie", pieData(decisions));
             var monthSource = source(months);
             makeChart("monthChart", "line", {
                 labels: monthSource.labels,
                 datasets: [{ label: "Bookings", data: monthSource.values, borderColor: "#155da8", backgroundColor: "rgba(21,93,168,.14)", fill: true, tension: .32, pointRadius: 4, pointHoverRadius: 6 }]
             });
-            makeChart("weekdayChart", "bar", barData(weekdays, false));
-            makeChart("timeChart", "bar", barData(times, false));
+            makeChart("weekdayChart", "bar", barData(weekdays));
+            makeChart("timeChart", "bar", barData(times));
             makeChart("programChart", "doughnut", pieData(programs), { cutout: "54%" });
-            makeChart("decisionChart", "pie", pieData(decisions));
 
-            var roomRows = @Html.Raw(Json.Encode((Model.RoomRows ?? new System.Collections.Generic.List<BSIT3D_GUADES_Project_MVC.QCUCRAM_Data.QCUCRAM_RoomUtilizationRow>()).Select(r => new { label = r.RoomName, booked = r.Booked, available = r.Available, utilization = r.UtilizationPct })));
+            var roomRows = @Html.Raw(Json.Encode(roomRowsList.Select(r => new { label = r.RoomName, booked = r.Booked, available = r.Available, utilization = r.UtilizationPct })));
             var roomCanvas = document.getElementById("roomChart");
             if (roomCanvas && roomRows.length) {
                 new Chart(roomCanvas, {
@@ -340,10 +595,7 @@
                     }
                 });
             } else if (roomCanvas) {
-                var empty = document.createElement("p");
-                empty.className = "text-muted text-center mb-0";
-                empty.textContent = "No room utilization data available for this period.";
-                roomCanvas.parentNode.replaceChild(empty, roomCanvas);
+                emptyMessage(roomCanvas, "No room utilization data available for this period.");
             }
         })();
     </script>
