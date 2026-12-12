@@ -7,8 +7,8 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Helpers
 {
     /// <summary>
     /// PBKDF2-SHA256 password hashing, carried over from the Web Forms PasswordHelper
-    /// without changing the stored format. Existing hashes keep working, which matters
-    /// because the database is shared with the old application.
+    /// without changing the stored format, so a hash created by the Web Forms application
+    /// still verifies here. This application uses its own database, QCU-CRAM_DB.
     ///
     /// Stored format: base64(salt) + ":" + base64(hash), 16-byte salt, 32-byte hash,
     /// 100,000 iterations.
