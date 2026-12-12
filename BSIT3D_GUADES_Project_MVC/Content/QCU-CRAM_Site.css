@@ -4883,3 +4883,212 @@ td.qcu-pagenav-cell {
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
+
+/* =====================================================================
+   Profile page (Views/Student/QCU-CRAM_Profile.cshtml)
+   ===================================================================== */
+.qcu-profile-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 20px;
+    background: linear-gradient(135deg, var(--qcu-blue) 0%, var(--qcu-blue-mid) 100%);
+    color: #fff;
+    border-radius: 10px;
+    border-bottom: 4px solid var(--qcu-orange);
+    padding: 20px 24px;
+    box-shadow: 0 4px 14px rgba(0,40,90,.12);
+}
+
+.qcu-avatar {
+    flex: 0 0 64px;
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--qcu-orange);
+    color: #fff;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+}
+
+.qcu-profile-id {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.qcu-profile-name {
+    font-size: 1.35rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.qcu-profile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin-top: 4px;
+    color: #dbe7f5;
+    font-size: .95rem;
+}
+
+.qcu-profile-k {
+    display: inline-block;
+    margin-right: 4px;
+    font-size: .72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #ffd2b0;
+}
+
+.qcu-profile-standing {
+    text-align: right;
+}
+
+.qcu-profile-strikes {
+    margin-top: 6px;
+    font-size: .88rem;
+    color: #dbe7f5;
+}
+
+.qcu-pill {
+    display: inline-block;
+    padding: .4em .9em;
+    border-radius: 50rem;
+    font-size: .85rem;
+    font-weight: 700;
+    background: #fff;
+}
+
+.qcu-pill--ok   { color: var(--qcu-ok); }
+.qcu-pill--warn { color: var(--qcu-warn); }
+.qcu-pill--bad  { color: var(--qcu-danger); }
+
+.qcu-profile-card .card-body {
+    padding: 1.25rem;
+}
+
+.qcu-profile-card .qcu-hint {
+    color: #5b6b7b;
+    font-size: .9rem;
+}
+
+.qcu-profile-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e3e9f0;
+}
+
+/* Reservation summary tiles */
+.qcu-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 10px;
+}
+
+.qcu-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 12px 8px;
+    background: #fff;
+    border: 1px solid #dfe6ee;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+    .qcu-stat:hover {
+        border-color: var(--qcu-orange);
+        box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    }
+
+.qcu-stat-num {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--qcu-blue);
+}
+
+.qcu-stat-label {
+    font-size: .8rem;
+    font-weight: 600;
+    color: #5b6b7b;
+}
+
+@media (max-width: 575px) {
+    .qcu-profile-standing {
+        text-align: left;
+    }
+}
+
+/* Standing pill: the strike / restriction notice appears on hover or keyboard focus */
+.qcu-pill-wrap {
+    position: relative;
+    display: inline-block;
+}
+
+.qcu-pill--tip {
+    cursor: help;
+}
+
+    .qcu-pill--tip:focus-visible {
+        outline: 3px solid var(--qcu-orange);
+        outline-offset: 2px;
+    }
+
+.qcu-standing-tip {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 30;
+    width: 320px;
+    max-width: calc(100vw - 48px);
+    padding: 12px 14px;
+    border-left: 5px solid;
+    border-radius: 4px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.22);
+    font-size: .9rem;
+    line-height: 1.4;
+    text-align: left;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    transition: opacity .15s, transform .15s, visibility .15s;
+}
+
+.qcu-standing-tip--warning {
+    background: #fff3cd;
+    border-color: #664d03;
+    color: #664d03;
+}
+
+.qcu-standing-tip--restricted {
+    background: #f8d7da;
+    border-color: #842029;
+    color: #842029;
+}
+
+.qcu-pill-wrap:hover .qcu-standing-tip,
+.qcu-pill-wrap:focus-within .qcu-standing-tip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+@media (max-width: 575px) {
+    .qcu-standing-tip {
+        right: auto;
+        left: 0;
+    }
+}
+

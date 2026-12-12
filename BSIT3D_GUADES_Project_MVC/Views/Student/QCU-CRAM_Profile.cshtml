@@ -6,132 +6,145 @@
        ---------------------------------------------------------------------
        Port of Guades_QCUCram_Student/Guades_QCUCram_Profile.aspx.
 
-       Same cards, same order:
-         booking standing banner   (litStanding)
-         My details                (identity block + the editable fields)
-         My reservation history    (litHistory summary table)
-         Quick links
-         Account security          (Change Password, which the original kept here
-                                    rather than in the top navigation)
+       Layout (same data and the same form as before, just easier to scan):
+         identity banner           (initials, name, ID, requester type, booking standing)
+         standing notice           (shown in a hover / focus popover on the standing pill)
+         left column               Edit my details (the form)
+         right column              My reservations summary (tiles link to a filtered
+                                   My Reservations list), Account security
        ===================================================================== */
 
     ViewBag.Title = "Profile";
 
     var stats = Model.Stats ?? new BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels.QCUCRAMReservationStats();
-    var standingClass = Model.Standing == "restricted" ? "alert-danger"
-                      : Model.Standing == "warning" ? "alert-warning"
-                      : "alert-success";
+    var standingPill = Model.Standing == "restricted" ? "qcu-pill qcu-pill--bad"
+                     : Model.Standing == "warning" ? "qcu-pill qcu-pill--warn"
+                     : "qcu-pill qcu-pill--ok";
+    var standingText = Model.Standing == "restricted" ? "Restricted"
+                     : Model.Standing == "warning" ? "Warning"
+                     : "Good standing";
+
+    var initials = ((string.IsNullOrWhiteSpace(Model.FirstName) ? "" : Model.FirstName.Trim().Substring(0, 1)) +
+                    (string.IsNullOrWhiteSpace(Model.LastName) ? "" : Model.LastName.Trim().Substring(0, 1))).ToUpperInvariant();
 }
 
 <div class="qcu-page-head">
     <h2>Profile</h2>
-    <p>Your details, booking standing and history</p>
+    <p>Your details, booking standing and reservation summary</p>
 </div>
 
 @Html.Partial("_QCU-CRAM_ValidationSummary")
 
-@* ---- Booking standing (litStanding) ---- *@
-<div class="alert @standingClass">
-    @if (Model.Standing == "restricted")
-    {
-        <strong>You are restricted from booking until @(Model.RestrictionLiftDate.HasValue ? Model.RestrictionLiftLabel : "further notice").</strong>
-        <text>Strikes: @Model.NoShowCount of @Model.NoShowThreshold (forfeited reservations).</text>
-    }
-    else if (Model.Standing == "warning")
-    {
-        <strong>Strikes: @Model.NoShowCount of @Model.NoShowThreshold.</strong>
-        <text>
-            Each forfeited reservation (not checking in within the grace period) adds a strike.
-            Reaching @Model.NoShowThreshold temporarily restricts booking.
-        </text>
-    }
-    else
-    {
-        <strong>Good standing.</strong>
-        <text>No strikes, and you can book rooms.</text>
-    }
+@* ============ Identity banner ============ *@
+<div class="qcu-profile-hero mb-4">
+    <div class="qcu-avatar" aria-hidden="true">@(initials.Length == 0 ? "?" : initials)</div>
+    <div class="qcu-profile-id">
+        <div class="qcu-profile-name">@Model.FullName</div>
+        <div class="qcu-profile-meta">
+            <span><span class="qcu-profile-k">ID</span> @Model.StudentNumber</span>
+            <span><span class="qcu-profile-k">Type</span> @Model.RequesterType</span>
+        </div>
+    </div>
+    <div class="qcu-profile-standing">
+        @if (Model.Standing == "good")
+        {
+            <span class="@standingPill">@standingText</span>
+        }
+        else
+        {
+            <span class="qcu-pill-wrap">
+                <span class="@standingPill qcu-pill--tip" tabindex="0" aria-describedby="qcuStandingTip">@standingText</span>
+                <span class="qcu-standing-tip qcu-standing-tip--@Model.Standing" id="qcuStandingTip" role="tooltip">
+                    @if (Model.Standing == "restricted")
+                    {
+                        <strong>You are restricted from booking until @(Model.RestrictionLiftDate.HasValue ? Model.RestrictionLiftLabel : "further notice").</strong>
+                        <text> Strikes: @Model.NoShowCount of @Model.NoShowThreshold (forfeited reservations).</text>
+                    }
+                    else
+                    {
+                        <strong>Strikes: @Model.NoShowCount of @Model.NoShowThreshold.</strong>
+                        <text> Each forfeited reservation (not checking in within the grace period) adds a strike.
+                        Reaching @Model.NoShowThreshold temporarily restricts booking.</text>
+                    }
+                </span>
+            </span>
+        }
+        <div class="qcu-profile-strikes">Strikes: <strong>@Model.NoShowCount</strong> of @Model.NoShowThreshold</div>
+    </div>
 </div>
 
 <div class="row g-4">
 
-    @* ============ My details ============ *@
-    <div class="col-lg-6">
-        <div class="card">
-            <div class="card-header"><strong>My details</strong></div>
+    @* ============ Left: edit details ============ *@
+    <div class="col-lg-7">
+        <div class="card qcu-profile-card">
+            <div class="card-header"><strong>Edit my details</strong></div>
             <div class="card-body">
 
-                <div class="row mb-3">
-                    <div class="col-sm-6">
-                        <div class="text-muted small">ID / Student Number</div>
-                        <div class="fw-bold">@Model.StudentNumber</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="text-muted small">Requester type</div>
-                        <div class="fw-bold">@Model.RequesterType</div>
-                    </div>
-                </div>
-                <p class="text-muted small">
+                <p class="qcu-hint mb-3">
                     Your ID number and requester type can only be changed by a library assistant.
                 </p>
 
-                @using (Html.BeginForm("Profile", "Student", FormMethod.Post, new { @class = "qcu-profile-edit-form" }))
+                @using (Html.BeginForm("Profile", "Student", FormMethod.Post, new { @class = "qcu-profile-edit-form", onsubmit = "var b = this.querySelector('button[type=submit]'); if (b) { b.disabled = true; b.textContent = 'Please wait...'; }" }))
                 {
                     @Html.AntiForgeryToken()
                     @Html.HiddenFor(m => m.StudentID)
                     @Html.HiddenFor(m => m.StudentNumber)
                     @Html.HiddenFor(m => m.RequesterType)
 
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label" for="LastName">Last Name</label>
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label class="form-label" for="LastName">Last name</label>
                             @Html.TextBoxFor(m => m.LastName, new { @class = "form-control", maxlength = "60" })
                             @Html.ValidationMessageFor(m => m.LastName, null, new { @class = "text-danger small" })
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label" for="FirstName">First Name</label>
+                        <div class="col-md-5">
+                            <label class="form-label" for="FirstName">First name</label>
                             @Html.TextBoxFor(m => m.FirstName, new { @class = "form-control", maxlength = "60" })
                             @Html.ValidationMessageFor(m => m.FirstName, null, new { @class = "text-danger small" })
                         </div>
+                        <div class="col-md-2">
+                            <label class="form-label" for="MI">M.I.</label>
+                            @Html.TextBoxFor(m => m.MI, new { @class = "form-control", maxlength = "5" })
+                            @Html.ValidationMessageFor(m => m.MI, null, new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label" for="Email">Email</label>
+                            @Html.TextBoxFor(m => m.Email, new { @class = "form-control", maxlength = "120", type = "email" })
+                            @Html.ValidationMessageFor(m => m.Email, null, new { @class = "text-danger small" })
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label" for="Program">Program</label>
+                            <select id="Program" name="Program" class="form-select">
+                                <option value="">-- Select program --</option>
+                                @foreach (var program in Model.ProgramChoices)
+                                {
+                                    <option value="@program" selected="@(program == Model.Program ? "selected" : null)">@program</option>
+                                }
+                            </select>
+                            @Html.ValidationMessageFor(m => m.Program, null, new { @class = "text-danger small" })
+                        </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label" for="MI">Middle Initial (optional)</label>
-                        @Html.TextBoxFor(m => m.MI, new { @class = "form-control", maxlength = "5", style = "max-width:100px" })
-                        @Html.ValidationMessageFor(m => m.MI, null, new { @class = "text-danger small" })
+                    <div class="qcu-profile-actions">
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                        <a class="btn btn-outline-secondary" href="@Url.Action("Profile", "Student")">Cancel</a>
                     </div>
-
-                    <div class="mb-3">
-                        <label class="form-label" for="Email">Email</label>
-                        @Html.TextBoxFor(m => m.Email, new { @class = "form-control", maxlength = "120", type = "email" })
-                        @Html.ValidationMessageFor(m => m.Email, null, new { @class = "text-danger small" })
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label" for="Program">Program</label>
-                        <select id="Program" name="Program" class="form-select">
-                            <option value="">-- Select program --</option>
-                            @foreach (var program in Model.ProgramChoices)
-                            {
-                                <option value="@program" selected="@(program == Model.Program ? "selected" : null)">@program</option>
-                            }
-                        </select>
-                        @Html.ValidationMessageFor(m => m.Program, null, new { @class = "text-danger small" })
-                    </div>
-
-                    <button type="submit" class="btn btn-primary"
-                            onclick="this.disabled = true; this.innerHTML = 'Please wait...';">
-                        Save Changes
-                    </button>
                 }
             </div>
         </div>
     </div>
 
-    @* ============ History + links + security ============ *@
-    <div class="col-lg-6">
+    @* ============ Right: summary, links, security ============ *@
+    <div class="col-lg-5">
 
-        <div class="card mb-4">
-            <div class="card-header"><strong>My reservation history</strong></div>
+        <div class="card qcu-profile-card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>My reservations</strong>
+                <span class="small">Total: <strong>@stats.Total</strong></span>
+            </div>
             <div class="card-body">
                 @if (stats.Total == 0)
                 {
@@ -139,56 +152,36 @@
                 }
                 else
                 {
-                    <table class="table table-sm table-bordered align-middle mb-0">
-                        <tbody>
-                            <tr>
-                                <td><strong>Total reservations</strong></td>
-                                <td class="text-end"><strong>@stats.Total</strong></td>
-                            </tr>
-                            <tr>
-                                <td>Pending</td>
-                                <td class="text-end">@stats.Pending</td>
-                            </tr>
-                            <tr>
-                                <td>Approved / Reassigned</td>
-                                <td class="text-end">@stats.Approved</td>
-                            </tr>
-                            <tr>
-                                <td>Checked in</td>
-                                <td class="text-end">@stats.CheckedIn</td>
-                            </tr>
-                            <tr>
-                                <td>Completed</td>
-                                <td class="text-end">@stats.Completed</td>
-                            </tr>
-                            <tr>
-                                <td>Forfeited (no-show)</td>
-                                <td class="text-end">@stats.Forfeited</td>
-                            </tr>
-                            <tr>
-                                <td>Cancelled</td>
-                                <td class="text-end">@stats.Cancelled</td>
-                            </tr>
-                            <tr>
-                                <td>Declined</td>
-                                <td class="text-end">@stats.Declined</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="qcu-stat-grid">
+                        <a class="qcu-stat" href="@Url.Action("MyReservations", "Student", new { status = "Pending" })">
+                            <span class="qcu-stat-num">@stats.Pending</span><span class="qcu-stat-label">Pending</span>
+                        </a>
+                        <a class="qcu-stat" href="@Url.Action("MyReservations", "Student", new { status = "Approved" })">
+                            <span class="qcu-stat-num">@stats.Approved</span><span class="qcu-stat-label">Approved</span>
+                        </a>
+                        <a class="qcu-stat" href="@Url.Action("MyReservations", "Student", new { status = "CheckedIn" })">
+                            <span class="qcu-stat-num">@stats.CheckedIn</span><span class="qcu-stat-label">Checked in</span>
+                        </a>
+                        <a class="qcu-stat" href="@Url.Action("MyReservations", "Student", new { status = "Completed" })">
+                            <span class="qcu-stat-num">@stats.Completed</span><span class="qcu-stat-label">Completed</span>
+                        </a>
+                        <a class="qcu-stat" href="@Url.Action("MyReservations", "Student", new { status = "Forfeited" })">
+                            <span class="qcu-stat-num">@stats.Forfeited</span><span class="qcu-stat-label">Forfeited</span>
+                        </a>
+                        <a class="qcu-stat" href="@Url.Action("MyReservations", "Student", new { status = "Cancelled" })">
+                            <span class="qcu-stat-num">@stats.Cancelled</span><span class="qcu-stat-label">Cancelled</span>
+                        </a>
+                        <a class="qcu-stat" href="@Url.Action("MyReservations", "Student", new { status = "Declined" })">
+                            <span class="qcu-stat-num">@stats.Declined</span><span class="qcu-stat-label">Declined</span>
+                        </a>
+                    </div>
+                    <p class="qcu-hint mt-2 mb-0">Approved includes reassigned bookings. Tap a tile to see those reservations.</p>
                 }
             </div>
         </div>
 
-        <div class="card">
-            <div class="card-header"><strong>Quick links</strong></div>
-            <div class="list-group list-group-flush">
-                <a class="list-group-item list-group-item-action" href="@Url.Action("MyReservations", "Student")">My Reservations</a>
-                <a class="list-group-item list-group-item-action" href="@Url.Action("Notifications", "Student")">Notifications</a>
-            </div>
-        </div>
-
         @* ---- Account security: Change Password lives here (not in the top nav) ---- *@
-        <div class="card mt-4">
+        <div class="card qcu-profile-card">
             <div class="card-header"><strong>Account security</strong></div>
             <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
                 <div>
