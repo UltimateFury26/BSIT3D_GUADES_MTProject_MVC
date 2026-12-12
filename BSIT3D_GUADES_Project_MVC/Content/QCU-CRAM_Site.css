@@ -204,8 +204,8 @@ body {
     .qcu-nav .qcu-nav-icon {
         position: relative;
         justify-content: center;
-        padding-left: .85rem;
-        padding-right: .85rem;
+        padding-left: 1rem;
+        padding-right: 1rem;
     }
 
     .qcu-nav .qcu-nav-label {
@@ -215,19 +215,20 @@ body {
     /* unread count on the bell */
     .qcu-nav .qcu-nav-badge {
         position: absolute;
-        top: 9px;
-        left: calc(50% + 4px);
-        min-width: 18px;
-        height: 18px;
-        padding: 0 5px;
+        top: 5px;
+        left: calc(50% + 9px);
+        min-width: 17px;
+        height: 17px;
+        padding: 0 4px;
         border-radius: 9px;
         background: var(--qcu-orange);
         border: 2px solid var(--qcu-blue);
         color: #fff;
         font-size: .65rem;
         font-weight: 700;
-        line-height: 14px;
+        line-height: 13px;
         text-align: center;
+        pointer-events: none;
     }
 
     .qcu-nav .qcu-nav-icon.active .qcu-nav-badge,
@@ -4603,5 +4604,121 @@ td.qcu-pagenav-cell {
 @media (max-width: 575px) {
     .qcu-student-foot > .btn:first-child {
         margin-right: 0;
+    }
+}
+
+
+/* =====================================================================
+   Dev Tools: cards, stat tiles, button rows
+   ===================================================================== */
+.qcu-dev-card {
+    margin-bottom: 1.25rem;
+}
+
+.qcu-dev-card .card-header {
+    font-weight: 700;
+    letter-spacing: .2px;
+}
+
+.qcu-dev-card .card-body {
+    padding: 1.25rem 1.35rem;
+}
+
+.qcu-dev-card .card-body > p:first-child {
+    margin-top: 0;
+}
+
+/* Stat tiles */
+.qcu-dev-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 1.1rem;
+}
+
+.qcu-dev-stat {
+    padding: 12px 16px;
+    background: var(--qcu-card-soft);
+    border: 1px solid #dfe6ee;
+    border-left: 4px solid var(--qcu-blue-mid);
+    border-radius: 6px;
+}
+
+.qcu-dev-stat-main {
+    border-left-color: var(--qcu-orange);
+}
+
+.qcu-dev-stat-label {
+    color: #5b6b7b;
+    font-size: .8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+}
+
+.qcu-dev-stat-value {
+    margin-top: 2px;
+    color: var(--qcu-blue-dark);
+    font-size: 1.15rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.qcu-dev-stat-note {
+    margin-top: 2px;
+    color: #5b6b7b;
+    font-size: .82rem;
+}
+
+/* Rows of buttons */
+.qcu-dev-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.qcu-dev-actions-label {
+    margin-right: 4px;
+    color: #5b6b7b;
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.qcu-dev-list {
+    margin: 0 0 1rem;
+    padding-left: 1.25rem;
+}
+
+.qcu-dev-list li {
+    margin-bottom: .2rem;
+}
+
+/* Sample students | Sample reservations side by side */
+.qcu-dev-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.qcu-dev-panel {
+    padding: 14px 16px;
+    border: 1px solid #dfe6ee;
+    border-radius: 6px;
+}
+
+.qcu-dev-panel .qcu-subhead {
+    margin-top: 0;
+}
+
+.qcu-dev-rule {
+    margin: 1.25rem 0 1rem;
+    border-color: #dfe6ee;
+    opacity: 1;
+}
+
+@media (max-width: 767px) {
+    .qcu-dev-split {
+        grid-template-columns: 1fr;
     }
 }

@@ -4,29 +4,40 @@
 @{
     /* =====================================================================
        QCU-CRAM  |  Views/Admin/QCU-CRAM_DevTools.cshtml
-       One-to-one port of Guades_QCUCram_Admin/Guades_QCUCram_DevTools.aspx:
-       same page head, warning alert, "System clock" / "Automatic rules" /
-       "Sample data" sub-heads, bootstrap tables and buttons, drop-downs,
-       qcuConfirm pop-ups and the "Danger zone" card.
+       Testing helpers, laid out as four cards (System clock, Automatic rules,
+       Sample data, Danger zone) in the same look as the other maintenance pages.
 
-       R07 notes:
-         * One POST form, like the Web Forms form: every button carries its own
-           formaction, so every tool is POST-only and anti-forgery protected.
-         * Original confirms are qcuConfirm pop-ups; the "I understand this
-           cannot be undone." tick box is the pop-up's requireCheck.
-         * Messages: toasts (lblMessage) come from TempData through the layout;
-           the sweep result and the sample-data details stay on the page.
+       Behaviour is unchanged from the Web Forms port:
+         * One POST form; every button carries its own formaction, so every tool
+           is POST-only and anti-forgery protected.
+         * Confirm pop-ups are qcuConfirm; the "I understand this cannot be
+           undone." tick box is the pop-up's requireCheck.
+         * Toast messages come from TempData through the layout; the sweep result
+           and the sample-data details stay on the page.
        ===================================================================== */
     ViewBag.Title = "Dev Tools";
     Layout = "~/Views/Shared/_QCU-CRAM_Layout.cshtml";
 
     CultureInfo inv = CultureInfo.InvariantCulture;
     string stamp = "ddd, MMM d, yyyy h:mm:ss tt";
+
+    string offsetText;
+    if (Model.OffsetMinutes == 0) { offsetText = "No shift"; }
+    else
+    {
+        int abs = Math.Abs(Model.OffsetMinutes);
+        string span = abs % 1440 == 0 ? (abs / 1440) + " day(s)"
+                    : abs % 60 == 0 ? (abs / 60) + " hour(s)"
+                    : abs + " minute(s)";
+        offsetText = (Model.OffsetMinutes > 0 ? "+" : "-") + span;
+    }
 }
 
-<div class="qcu-page-head">
-    <h2>Dev Tools</h2>
-    <p>Testing tools - not for normal use</p>
+<div class="qcu-page-bar">
+    <div class="qcu-page-head">
+        <h2>Dev Tools</h2>
+        <p>Testing helpers for trying out the reservation system</p>
+    </div>
 </div>
 
 @if (!string.IsNullOrWhiteSpace(Model.LoadError))
@@ -35,106 +46,162 @@
 }
 
 <div class="alert alert-warning">
-    Testing tools only. Moving the clock changes how every page decides what is "now".
-    <strong>Reset the clock when you finish testing.</strong>
+    <strong>For testing only.</strong> Moving the clock changes what every page treats as &ldquo;now&rdquo;.
+    Remember to <strong>reset the clock</strong> when you are done.
 </div>
 
-@using (Html.BeginForm("ShiftClock", "AdminSetup", FormMethod.Post))
+@using (Html.BeginForm("ShiftClock", "AdminSetup", FormMethod.Post, new { @class = "qcu-dev" }))
 {
     @Html.AntiForgeryToken()
 
-    @* ================= Clock ================= *@
-    <h5 class="qcu-subhead">System clock</h5>
-    <table class="table table-sm table-bordered w-auto"><tr><th>Real time</th><td>@Model.RealNow.ToString(stamp, inv)</td></tr><tr><th>Offset</th><td>@Model.OffsetMinutes minute(s)</td></tr><tr><th>System time (used by CRAM)</th><td><strong>@Model.SimulatedNow.ToString(stamp, inv)</strong></td></tr></table>
+    @* ================= System clock ================= *@
+    <div class="card qcu-dev-card">
+        <div class="card-header">System clock</div>
+        <div class="card-body">
+            <p class="text-muted">Move the system time forward to test things like expired requests, no-shows and restrictions.</p>
 
-    <div class="mb-4">
-        <button type="submit" name="command" value="15" formaction="@Url.Action("ShiftClock", "AdminSetup")" class="btn btn-outline-primary">+15 minutes</button>
-        <button type="submit" name="command" value="60" formaction="@Url.Action("ShiftClock", "AdminSetup")" class="btn btn-outline-primary">+1 hour</button>
-        <button type="submit" name="command" value="1440" formaction="@Url.Action("ShiftClock", "AdminSetup")" class="btn btn-outline-primary">+1 day</button>
-        <button type="submit" name="command" value="10080" formaction="@Url.Action("ShiftClock", "AdminSetup")" class="btn btn-outline-primary">+1 week</button>
-        <button type="submit" name="command" value="reset" formaction="@Url.Action("ShiftClock", "AdminSetup")" class="btn btn-danger">Reset clock</button>
+            <div class="qcu-dev-stats">
+                <div class="qcu-dev-stat">
+                    <div class="qcu-dev-stat-label">Real time</div>
+                    <div class="qcu-dev-stat-value">@Model.RealNow.ToString(stamp, inv)</div>
+                </div>
+                <div class="qcu-dev-stat">
+                    <div class="qcu-dev-stat-label">Time shift</div>
+                    <div class="qcu-dev-stat-value">@offsetText</div>
+                </div>
+                <div class="qcu-dev-stat qcu-dev-stat-main">
+                    <div class="qcu-dev-stat-label">System time (used by CRAM)</div>
+                    <div class="qcu-dev-stat-value">@Model.SimulatedNow.ToString(stamp, inv)</div>
+                </div>
+            </div>
+
+            <div class="qcu-dev-actions">
+                <span class="qcu-dev-actions-label">Move forward by</span>
+                <button type="submit" name="command" value="15" formaction="@Url.Action("ShiftClock", "AdminSetup")" class="btn btn-outline-primary">+15 minutes</button>
+                <button type="submit" name="command" value="60" formaction="@Url.Action("ShiftClock", "AdminSetup")" class="btn btn-outline-primary">+1 hour</button>
+                <button type="submit" name="command" value="1440" formaction="@Url.Action("ShiftClock", "AdminSetup")" class="btn btn-outline-primary">+1 day</button>
+                <button type="submit" name="command" value="10080" formaction="@Url.Action("ShiftClock", "AdminSetup")" class="btn btn-outline-primary">+1 week</button>
+                <button type="submit" name="command" value="reset" formaction="@Url.Action("ShiftClock", "AdminSetup")" class="btn btn-outline-danger ms-md-auto">Reset clock</button>
+            </div>
+        </div>
     </div>
 
-    @* ================= Sweep ================= *@
-    <h5 class="qcu-subhead">Automatic rules</h5>
-    <p class="text-muted small">
-        Runs: expire unreviewed pending requests, forfeit unclaimed bookings (adds strikes and restrictions),
-        complete finished sessions, and lift expired restrictions.
-    </p>
-    <button type="submit" formaction="@Url.Action("RunSweep", "AdminSetup")" class="btn btn-primary">Run sweep now</button>
-    <div class="mt-3 mb-4">
-        @if (!string.IsNullOrWhiteSpace(Model.LastSweepSummary))
-        {
-            @Html.Raw(Model.LastSweepSummary)
-        }
+    @* ================= Automatic rules ================= *@
+    <div class="card qcu-dev-card">
+        <div class="card-header">Automatic rules</div>
+        <div class="card-body">
+            <p class="mb-2">Run the system&rsquo;s background checks right now instead of waiting for them. A sweep will:</p>
+            <ul class="qcu-dev-list">
+                <li>expire pending requests that nobody reviewed,</li>
+                <li>forfeit bookings that were never checked in (adds a strike, and a restriction when the limit is reached),</li>
+                <li>complete sessions that have finished, and</li>
+                <li>lift restrictions that have run out.</li>
+            </ul>
+
+            <button type="submit" formaction="@Url.Action("RunSweep", "AdminSetup")" class="btn btn-primary">Run sweep now</button>
+
+            @if (!string.IsNullOrWhiteSpace(Model.LastSweepSummary))
+            {
+                <div class="mt-3">@Html.Raw(Model.LastSweepSummary)</div>
+            }
+        </div>
     </div>
 
     @* ================= Sample data ================= *@
-    <h5 class="qcu-subhead">Sample data</h5>
-    <table class="table table-sm table-bordered w-auto"><tr><th>Students</th><td>@Model.Students (@Model.SampleStudents sample: @Model.SampleRestricted restricted now, @Model.SampleOneStrikeAway one strike away)</td></tr><tr><th>Reservations</th><td>@Model.Reservations (@Model.SampleReservations sample)</td></tr><tr><th>Notifications</th><td>@Model.Notifications</td></tr></table>
+    <div class="card qcu-dev-card">
+        <div class="card-header">Sample data</div>
+        <div class="card-body">
+            <p class="text-muted">Fill the system with made-up students and bookings so every page has something to show.</p>
 
-    if (!string.IsNullOrWhiteSpace(Model.LastResult))
-    {
-        @Html.Raw(Model.LastResult)
-    }
+            <div class="qcu-dev-stats">
+                <div class="qcu-dev-stat">
+                    <div class="qcu-dev-stat-label">Students</div>
+                    <div class="qcu-dev-stat-value">@Model.Students</div>
+                    <div class="qcu-dev-stat-note">@Model.SampleStudents sample &middot; @Model.SampleRestricted restricted now &middot; @Model.SampleOneStrikeAway one strike away</div>
+                </div>
+                <div class="qcu-dev-stat">
+                    <div class="qcu-dev-stat-label">Reservations</div>
+                    <div class="qcu-dev-stat-value">@Model.Reservations</div>
+                    <div class="qcu-dev-stat-note">@Model.SampleReservations sample</div>
+                </div>
+                <div class="qcu-dev-stat">
+                    <div class="qcu-dev-stat-label">Notifications</div>
+                    <div class="qcu-dev-stat-value">@Model.Notifications</div>
+                </div>
+            </div>
 
-    <div class="mb-3">
-        <button type="submit" formaction="@Url.Action("GenerateStudents", "AdminSetup")" class="btn btn-outline-primary">Generate 10 sample students</button>
-        <span class="text-muted small ms-2">
-            Each click adds 10 <strong>new</strong> students (no limit). IDs look real: <code>24-0153</code>
-            (Faculty <code>FAC-0123</code>, Visitor <code>VIS-0123</code>). Password for all: <code>Test1234!</code>
-        </span>
-        <div class="text-muted small mt-1">
-            Every batch of 10: 4 clean &middot; 3 one strike away &middot; 2 restricted now &middot; 1 expired restriction
-            (the strike limit and restriction days come from Settings).
-        </div>
-    </div>
+            @if (!string.IsNullOrWhiteSpace(Model.LastResult))
+            {
+                <div class="mb-3">@Html.Raw(Model.LastResult)</div>
+            }
 
-    <div class="qcu-toolbar row g-2 align-items-end mb-3">
-        <div class="col-auto">
-            <label for="daysBack" class="form-label">History to generate</label>
-            <select id="daysBack" name="daysBack" class="form-select">
-                <option value="14">Last 14 days</option>
-                <option value="30" selected="selected">Last 30 days</option>
-                <option value="60">Last 60 days</option>
-            </select>
-        </div>
-        <div class="col-auto">
-            <label for="daysAhead" class="form-label">Days ahead</label>
-            <select id="daysAhead" name="daysAhead" class="form-select">
-                <option value="14" selected="selected">Next 14 days</option>
-                <option value="21">Next 21 days</option>
-                <option value="30">Next 30 days</option>
-            </select>
-        </div>
-        <div class="col-auto">
-            <button type="submit" formaction="@Url.Action("GenerateReservations", "AdminSetup")" class="btn btn-outline-primary">Generate sample reservations</button>
-        </div>
-    </div>
-    <div class="text-muted small mb-3">
-        Covers all 8 statuses, every room, past days and at least 14 days ahead. They follow the automatic rules, so the sweep leaves them alone
-        (a <em>CheckedIn</em> one needs a slot that is running right now &mdash; use the clock buttons above to move into library hours).
-    </div>
+            <div class="qcu-dev-split">
+                <section class="qcu-dev-panel">
+                    <h6 class="qcu-subhead">Sample students</h6>
+                    <p class="small text-muted">
+                        Each click adds 10 <strong>new</strong> students (no limit). IDs look real, for example <code>24-0153</code>
+                        (Faculty <code>FAC-0123</code>, Visitor <code>VIS-0123</code>). The password for all of them is <code>Test1234!</code>
+                    </p>
+                    <p class="small text-muted">
+                        Every batch of 10 has 4 in good standing, 3 one strike away, 2 restricted now and 1 with an expired restriction
+                        (the strike limit and restriction days come from Settings).
+                    </p>
+                    <button type="submit" formaction="@Url.Action("GenerateStudents", "AdminSetup")" class="btn btn-outline-primary">Generate 10 sample students</button>
+                </section>
 
-    <div class="mb-4">
-        <button type="submit" formaction="@Url.Action("ClearSampleReservations", "AdminSetup")" class="btn btn-outline-secondary"
-                onclick="return qcuConfirm(this, { tone: 'warning', title: 'Clear sample reservations?', message: 'Every SAMPLE reservation is deleted. Your own bookings are kept.', confirmText: 'Clear' });">Clear sample reservations</button>
-        <button type="submit" formaction="@Url.Action("DeleteSampleStudents", "AdminSetup")" class="btn btn-outline-secondary"
-                onclick="return qcuConfirm(this, { tone: 'danger', title: 'Delete sample students?', message: 'Every SAMPLE student and everything that belongs to them is deleted.', confirmText: 'Delete' });">Delete sample students and their data</button>
+                <section class="qcu-dev-panel">
+                    <h6 class="qcu-subhead">Sample reservations</h6>
+                    <div class="row g-2 align-items-end mb-2">
+                        <div class="col-sm-6">
+                            <label for="daysBack" class="form-label">Past bookings</label>
+                            <select id="daysBack" name="daysBack" class="form-select">
+                                <option value="14">Last 14 days</option>
+                                <option value="30" selected="selected">Last 30 days</option>
+                                <option value="60">Last 60 days</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="daysAhead" class="form-label">Upcoming bookings</label>
+                            <select id="daysAhead" name="daysAhead" class="form-select">
+                                <option value="14" selected="selected">Next 14 days</option>
+                                <option value="21">Next 21 days</option>
+                                <option value="30">Next 30 days</option>
+                            </select>
+                        </div>
+                    </div>
+                    <p class="small text-muted">
+                        Covers all 8 statuses and every room. The automatic rules leave them alone. A <em>Checked In</em> booking
+                        needs a time slot that is running right now, so use the clock buttons above to move into library hours.
+                    </p>
+                    <button type="submit" formaction="@Url.Action("GenerateReservations", "AdminSetup")" class="btn btn-outline-primary">Generate sample reservations</button>
+                </section>
+            </div>
+
+            <hr class="qcu-dev-rule" />
+
+            <h6 class="qcu-subhead">Clean up</h6>
+            <p class="small text-muted">Removes the sample data only. Real students and their bookings are kept.</p>
+            <div class="qcu-dev-actions">
+                <button type="submit" formaction="@Url.Action("ClearSampleReservations", "AdminSetup")" class="btn btn-outline-secondary"
+                        onclick="return qcuConfirm(this, { tone: 'warning', title: 'Clear sample reservations?', message: 'Every SAMPLE reservation is deleted. Your own bookings are kept.', confirmText: 'Clear' });">Clear sample reservations</button>
+                <button type="submit" formaction="@Url.Action("DeleteSampleStudents", "AdminSetup")" class="btn btn-outline-secondary"
+                        onclick="return qcuConfirm(this, { tone: 'danger', title: 'Delete sample students?', message: 'Every SAMPLE student and everything that belongs to them is deleted.', confirmText: 'Delete' });">Delete sample students and their data</button>
+            </div>
+        </div>
     </div>
 
     @* ================= Danger zone ================= *@
-    <div class="card border-danger mb-5">
-        <div class="card-header text-danger"><strong>Danger zone</strong></div>
+    <div class="card border-danger qcu-dev-card mb-5">
+        <div class="card-header">Danger zone</div>
         <div class="card-body">
-            <p class="mb-2">
-                Deletes <strong>every</strong> reservation (with members and history) and <strong>every</strong> notification,
-                and resets all students' strikes and restrictions. Accounts are kept.
+            <p class="mb-3">
+                This deletes <strong>every</strong> reservation (with its members and history) and <strong>every</strong> notification,
+                and resets all students&rsquo; strikes and restrictions. Student and admin accounts are kept. It cannot be undone.
             </p>
             <div class="row g-2 align-items-end">
-                <div class="col-auto">
-                    <label for="confirmText" class="form-label">Type DELETE to confirm</label>
-                    <input type="text" id="confirmText" name="confirmText" class="form-control" autocomplete="off" />
+                <div class="col-sm-6 col-md-4">
+                    <label for="confirmText" class="form-label">Type <strong>DELETE</strong> to confirm</label>
+                    <input type="text" id="confirmText" name="confirmText" class="form-control" autocomplete="off" placeholder="DELETE" />
                 </div>
                 <div class="col-auto">
                     <button type="submit" formaction="@Url.Action("ClearAllReservations", "AdminSetup")" class="btn btn-danger"
