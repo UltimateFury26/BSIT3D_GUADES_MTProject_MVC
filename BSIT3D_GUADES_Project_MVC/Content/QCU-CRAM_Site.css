@@ -533,8 +533,9 @@ input, select, textarea {
 /* =====================================================
    Login / Register / Change Password
    ===================================================== */
-/* :has() keeps the auth card centred in modern browsers; the plain .qcu-auth
-   margin below is the fallback for browsers/minifiers without :has(). */
+/* The 40px top/bottom gap comes only from .body-content:has(.qcu-auth), same
+   as the Web Forms page. .qcu-auth adds no margin of its own, otherwise the
+   gap doubles to 80px. */
 .body-content:has(.qcu-auth) {
     background: transparent;
     padding: 0;
@@ -545,7 +546,7 @@ input, select, textarea {
     display: flex;
     justify-content: center;
     padding: 0 12px;
-    margin: 40px auto;
+    margin: 0 auto;
 }
 
 .qcu-auth-card {
