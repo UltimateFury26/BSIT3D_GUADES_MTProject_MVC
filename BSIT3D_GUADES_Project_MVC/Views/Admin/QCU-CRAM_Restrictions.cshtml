@@ -59,19 +59,22 @@
 <h5 class="qcu-subhead">Currently restricted students</h5>
 <div class="table-responsive">
     <table class="table table-bordered table-striped align-middle qcu-admin-table">
-        <thead>
-            <tr>
-                <th>Student</th>
-                <th>Strikes</th>
-                <th>Restricted until</th>
-                <th>Time remaining</th>
-                <th class="no-print">Action</th>
-            </tr>
-        </thead>
+        @if (Model.Restricted.Count > 0)
+        {
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Strikes</th>
+                    <th>Restricted until</th>
+                    <th>Time remaining</th>
+                    <th class="no-print">Action</th>
+                </tr>
+            </thead>
+        }
         <tbody>
             @if (Model.Restricted.Count == 0)
             {
-                <tr><td colspan="5" class="text-muted">No students are currently restricted.</td></tr>
+                <tr><td colspan="5">No students are currently restricted.</td></tr>
             }
             else
             {
@@ -131,17 +134,20 @@
 <p class="text-muted small">Students who are not restricted but will be after their next forfeited booking.</p>
 <div class="table-responsive">
     <table class="table table-bordered table-striped align-middle qcu-admin-table">
-        <thead>
-            <tr>
-                <th>Student</th>
-                <th>Strikes</th>
-                <th>Last forfeited booking</th>
-            </tr>
-        </thead>
+        @if (Model.Warnings.Count > 0)
+        {
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Strikes</th>
+                    <th>Last forfeited booking</th>
+                </tr>
+            </thead>
+        }
         <tbody>
             @if (Model.Warnings.Count == 0)
             {
-                <tr><td colspan="3" class="text-muted">Nobody is one strike away from a restriction.</td></tr>
+                <tr><td colspan="3">Nobody is one strike away from a restriction.</td></tr>
             }
             else
             {
