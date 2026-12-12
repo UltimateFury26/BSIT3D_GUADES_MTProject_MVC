@@ -33,6 +33,9 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels
 
         public QCUCRAMPagerViewModel Pager { get; set; }
 
+        /// <summary>The reservation shown in the Details pop-up (?detail=N), or null when closed.</summary>
+        public QCUCRAMReservationDetailViewModel Detail { get; set; }
+
         /// <summary>All eight statuses, for the filter drop-down.</summary>
         public string[] StatusChoices
         {

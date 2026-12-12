@@ -176,7 +176,7 @@ namespace BSIT3D_GUADES_Project_MVC.Controllers.Student
 
         [HttpGet]
         [Route("my-reservations")]
-        public ActionResult MyReservations(string status, int? page, int? created)
+        public ActionResult MyReservations(string status, int? page, int? created, int? detail)
         {
             QCUCRAMMyReservationsViewModel model = _service.GetMyReservations(
                 CurrentUserId,
@@ -194,6 +194,13 @@ namespace BSIT3D_GUADES_Project_MVC.Controllers.Student
                 ViewBag.QCUCRAM_NoticeText = "Your request #" + model.CreatedId.Value +
                                              " was submitted. You'll be notified once it's reviewed.";
                 ViewBag.QCUCRAM_NoticeKind = "success";
+            }
+
+            // ?detail=N opens the read-only Details pop-up; GetDetail returns null for any
+            // reservation that is not the signed-in student's own.
+            if (detail.HasValue && detail.Value > 0)
+            {
+                model.Detail = _service.GetDetail(detail.Value, CurrentUserId);
             }
 
             ViewBag.Title = "My Reservations";

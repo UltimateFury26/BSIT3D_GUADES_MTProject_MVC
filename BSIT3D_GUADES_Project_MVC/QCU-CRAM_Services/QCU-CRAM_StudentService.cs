@@ -447,6 +447,95 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
         }
 
         /// <summary>
+        /// The read-only details pop-up on My Reservations. Returns null unless the booking
+        /// belongs to <paramref name="studentId"/>, so a typed-in id can never open somebody
+        /// else's reservation. History actors are shown as "You" / "Library Assistant" /
+        /// "System" so no staff names reach the student side.
+        /// </summary>
+        public QCUCRAMReservationDetailViewModel GetDetail(int reservationId, int studentId)
+        {
+            if (reservationId <= 0) { return null; }
+
+            QCUCRAM_ReservationInfo info = _reservations.GetInfo(reservationId);
+            if (info == null || info.StudentId != studentId) { return null; }
+
+            QCUCRAM_Student student = _students.GetById(info.StudentId);
+
+            QCUCRAM_ReservationListItem row = _reservations.GetForStudent(studentId)
+                .FirstOrDefault(x => x.ReservationId == reservationId);
+
+            QCUCRAMReservationDetailViewModel vm = new QCUCRAMReservationDetailViewModel
+            {
+                ReservationID = info.ReservationId,
+                Status = info.Status,
+                StatusCss = QCUCRAM_Status.CssClass(info.Status),
+                RequesterName = student == null ? info.Summary : JoinDetailName(student.LastName, student.FirstName, student.MI),
+                StudentNumber = student == null ? string.Empty : student.StudentNumber,
+                Program = student == null ? string.Empty : student.Program,
+                RequesterType = student == null ? string.Empty : student.RequesterType,
+                Email = student == null ? string.Empty : student.Email,
+                RoomName = info.RoomName,
+                ReservationDate = info.Date,
+                SlotLabel = info.SlotLabel,
+                SlotStart = info.SlotStart,
+                SlotEnd = info.SlotEnd,
+                NumberOfMembers = row == null ? 0 : row.NumberOfMembers,
+                Purpose = row == null ? string.Empty : row.Purpose,
+                CreatedAt = row == null ? info.Date : row.CreatedAt,
+                CheckedInAt = row == null ? (DateTime?)null : row.CheckedInAt
+            };
+
+            foreach (QCUCRAM_ReservationMember member in _reservations.GetMembers(reservationId))
+            {
+                vm.Members.Add(new QCUCRAMMemberRow
+                {
+                    FullName = JoinDetailName(member.LastName, member.FirstName, member.MI),
+                    StudentNumber = string.Empty,
+                    Program = string.Empty,
+                    IsRequester = false
+                });
+            }
+
+            foreach (QCUCRAM_HistoryItem item in _reservations.GetHistory(reservationId))
+            {
+                bool byAdmin = string.Equals(item.ChangedByRole, QCUCRAM_ReservationRepository.ActorAdmin,
+                                             StringComparison.OrdinalIgnoreCase);
+                bool byStudent = string.Equals(item.ChangedByRole, QCUCRAM_ReservationRepository.ActorStudent,
+                                               StringComparison.OrdinalIgnoreCase);
+
+                vm.History.Add(new QCUCRAMHistoryRow
+                {
+                    ChangedAt = item.ChangedAt,
+                    FromStatus = item.OldStatus,
+                    ToStatus = item.NewStatus,
+                    ActorRole = byAdmin ? "Staff" : (byStudent ? "Student" : string.Empty),
+                    ActorName = byAdmin ? "Library Assistant" : (byStudent ? "You" : string.Empty),
+                    Note = item.Notes
+                });
+            }
+
+            return vm;
+        }
+
+        /// <summary>"Dela Cruz, Juan P." - the same order the admin Records pop-up uses.</summary>
+        private static string JoinDetailName(string lastName, string firstName, string mi)
+        {
+            string name = (lastName ?? string.Empty).Trim();
+
+            if (!string.IsNullOrWhiteSpace(firstName))
+            {
+                name = name.Length == 0 ? firstName.Trim() : name + ", " + firstName.Trim();
+            }
+
+            if (!string.IsNullOrWhiteSpace(mi))
+            {
+                name = name + " " + mi.Trim().TrimEnd('.') + ".";
+            }
+
+            return name;
+        }
+
+        /// <summary>
         /// Cancels one of the student's own bookings. Returns false and fills
         /// <paramref name="error"/> when the booking cannot be cancelled.
         /// Port of gvReservations_RowCommand: same checks, same order, same wording.

@@ -4822,3 +4822,32 @@ td.qcu-pagenav-cell {
         flex: 1 1 100%;
     }
 }
+
+/* =====================================================================
+   My Reservations table: same slim, aligned grid as the admin Records
+   table (# / Date / Time / Room / Status / Actions). Members and Purpose
+   live in the Details pop-up.
+   ===================================================================== */
+.qcu-myres-table > thead > tr > th {
+    white-space: nowrap;
+    vertical-align: middle;
+    text-align: left;
+}
+
+/* # and Status are centred in the heading and in the cells. */
+.qcu-myres-table > thead > tr > th:nth-child(1),
+.qcu-myres-table > thead > tr > th:nth-child(5),
+.qcu-myres-table > tbody > tr > td:nth-child(1),
+.qcu-myres-table > tbody > tr > td:nth-child(5) {
+    text-align: center;
+}
+
+.qcu-myres-table > tbody > tr > td[colspan] {
+    text-align: left;
+}
+
+.qcu-myres-table > tbody > tr > td:nth-child(2),
+.qcu-myres-table > tbody > tr > td:nth-child(3) {
+    white-space: nowrap;
+}
+

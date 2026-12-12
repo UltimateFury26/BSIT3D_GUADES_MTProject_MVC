@@ -14,12 +14,21 @@
          - "request #N was submitted" is a toast (set by the controller), not an inline alert
          - empty state is the GridView EmptyDataText table
          - numeric pager (10 page buttons, "..." blocks) in the qcu-pager row
+
+       Table layout: the same slim, aligned grid as the admin Records table
+       (# / Date / Time / Room / Status / Actions). Members and Purpose moved into the
+       Details pop-up (?detail=N), which reuses the admin reservation-detail partial.
        ===================================================================== */
 
     ViewBag.Title = "My Reservations";
 
     var pager = Model.Pager;
-    int colCount = 8;
+    int colCount = 6;
+
+    int pageNow = pager == null ? 1 : pager.Page;
+    string statusNow = string.IsNullOrWhiteSpace(Model.StatusFilter) ? null : Model.StatusFilter;
+
+    string closeUrl = Url.Action("MyReservations", "Student", new { status = statusNow, page = pageNow });
 }
 
 <div class="qcu-page-head">
@@ -52,25 +61,23 @@
     @if (Model.IsEmpty)
     {
         @* GridView EmptyDataText: a one-cell table, no header row *@
-        <table class="table table-bordered table-striped align-middle">
+        <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-myres-table">
             <tbody>
                 <tr>
-                    <td>You have no reservations to show.</td>
+                    <td class="text-muted">You have no reservations to show.</td>
                 </tr>
             </tbody>
         </table>
     }
     else
     {
-        <table class="table table-bordered table-striped align-middle">
+        <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-myres-table">
             <thead>
                 <tr>
                     <th scope="col">#</th>
                     <th scope="col">Date</th>
                     <th scope="col">Time</th>
                     <th scope="col">Room</th>
-                    <th scope="col">Members</th>
-                    <th scope="col">Purpose</th>
                     <th scope="col">Status</th>
                     <th scope="col">Actions</th>
                 </tr>
@@ -86,25 +93,27 @@
                         <td>@row.DateLabel</td>
                         <td>@item.SlotLabel</td>
                         <td>@item.RoomName</td>
-                        <td>@row.MembersLabel</td>
-                        <td>@item.Purpose</td>
                         <td><span class="badge @row.BadgeCss">@row.StatusLabel</span></td>
-                        <td>
-                            @if (row.CanCancel)
-                            {
-                                using (Html.BeginForm("Cancel", "Student", FormMethod.Post, new { @class = "d-inline" }))
+                        <td class="qcu-rec-actions-cell">
+                            <div class="qcu-rec-actions">
+                                <a class="btn btn-sm btn-outline-primary"
+                                   href="@Url.Action("MyReservations", "Student", new { status = statusNow, page = pageNow, detail = row.ReservationId })">Details</a>
+                                @if (row.CanCancel)
                                 {
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="id" value="@row.ReservationId" />
-                                    <input type="hidden" name="status" value="@Model.StatusFilter" />
-                                    <input type="hidden" name="page" value="@(pager == null ? 1 : pager.Page)" />
-                                    <button type="submit" class="btn btn-sm btn-outline-danger"
-                                            onclick="return qcuConfirm(this, { tone: 'warning', title: 'Cancel this reservation?', message: 'The room and time slot are released. This cannot be undone.', confirmText: 'Cancel reservation', cancelText: 'Keep reservation' });">Cancel</button>
+                                    using (Html.BeginForm("Cancel", "Student", FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@row.ReservationId" />
+                                        <input type="hidden" name="status" value="@Model.StatusFilter" />
+                                        <input type="hidden" name="page" value="@pageNow" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                onclick="return qcuConfirm(this, { tone: 'warning', title: 'Cancel this reservation?', message: 'The room and time slot are released. This cannot be undone.', confirmText: 'Cancel reservation', cancelText: 'Keep reservation' });">Cancel</button>
+                                    }
                                 }
-                            }
-                            <a class="btn btn-sm btn-outline-secondary" data-qcu-load="1"
-                               data-qcu-load-title="Reservation #@row.ReservationId"
-                               href="@Url.Action("PrintBooking", "Reports", new { id = row.ReservationId })">Print</a>
+                                <a class="btn btn-sm btn-outline-secondary" data-qcu-load="1"
+                                   data-qcu-load-title="Reservation #@row.ReservationId"
+                                   href="@Url.Action("PrintBooking", "Reports", new { id = row.ReservationId })">Print</a>
+                            </div>
                         </td>
                     </tr>
                 }
@@ -119,3 +128,29 @@
         </table>
     }
 </div>
+
+@* ---- Details pop-up (same markup as the admin Records pop-up) ---- *@
+@if (Model.Detail != null)
+{
+    <div class="qcu-form-overlay is-open">
+        <div class="qcu-form-modal qcu-form-modal-lg qcu-detail-modal" role="dialog" aria-modal="true"
+             aria-labelledby="detailModalTitle" tabindex="-1">
+
+            <div class="qcu-form-head">
+                <div class="qcu-form-title" id="detailModalTitle">Reservation #@Model.Detail.ReservationID</div>
+                <a class="qcu-form-close" href="@closeUrl" aria-label="Close">&times;</a>
+            </div>
+
+            <div class="qcu-form-body">
+                @Html.Partial("~/Views/Admin/_QCU-CRAM_ReservationDetail.cshtml", Model.Detail)
+            </div>
+
+            <div class="qcu-form-foot">
+                <a class="btn btn-outline-secondary" href="@closeUrl">Close</a>
+                <a class="btn btn-primary" data-qcu-load="1"
+                   data-qcu-load-title="Reservation #@Model.Detail.ReservationID report"
+                   href="@Url.Action("PrintBooking", "Reports", new { id = Model.Detail.ReservationID })">Printable report</a>
+            </div>
+        </div>
+    </div>
+}
