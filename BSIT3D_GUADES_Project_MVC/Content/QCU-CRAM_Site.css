@@ -4435,6 +4435,39 @@ td.qcu-pagenav-cell {
     white-space: nowrap;
 }
 
+/* Rooms and Time Slots: Edit / Disable / Delete stay on one line.
+   The Actions column gets a fixed width that fits all three; the others share the rest. */
+.qcu-rooms-table,
+.qcu-slots-table {
+    min-width: 860px;   /* narrower screens scroll sideways instead of wrapping */
+}
+
+.qcu-rooms-table .qcu-actions,
+.qcu-slots-table .qcu-actions {
+    flex-wrap: nowrap;
+}
+
+.qcu-rooms-table > thead > tr > th:nth-child(1) { width: 6%; }
+.qcu-rooms-table > thead > tr > th:nth-child(2) { width: 18%; }
+.qcu-rooms-table > thead > tr > th:nth-child(3) { width: 12%; }
+.qcu-rooms-table > thead > tr > th:nth-child(4) { width: 12%; }
+.qcu-rooms-table > thead > tr > th:nth-child(5) { width: 9%; }
+.qcu-rooms-table > thead > tr > th:nth-child(6) { width: 12%; }
+.qcu-rooms-table > thead > tr > th:nth-child(7) { width: 200px; }
+.qcu-rooms-table.qcu-has-delete > thead > tr > th:nth-child(7) { width: 270px; }
+
+.qcu-slots-table > thead > tr > th:nth-child(1) { width: 7%; }
+.qcu-slots-table > thead > tr > th:nth-child(2) { width: 28%; }
+.qcu-slots-table > thead > tr > th:nth-child(3) { width: 13%; }
+.qcu-slots-table > thead > tr > th:nth-child(4) { width: 17%; }
+.qcu-slots-table > thead > tr > th:nth-child(5) { width: 200px; }
+.qcu-slots-table.qcu-has-delete > thead > tr > th:nth-child(5) { width: 270px; }
+
+/* Invisible stand-in for Delete on rows that cannot be deleted */
+.qcu-actions .qcu-action-spacer {
+    visibility: hidden;
+}
+
 /* Settings: Setting | Value | Description */
 .qcu-settings-table > thead > tr > th:nth-child(1) { width: 28%; }
 .qcu-settings-table > thead > tr > th:nth-child(2) { width: 20%; }

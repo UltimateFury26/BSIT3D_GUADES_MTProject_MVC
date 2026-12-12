@@ -1,12 +1,14 @@
 @model BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels.QCUCRAMTimeSlotsViewModel
 @using System
 @using System.Collections.Generic
+@using System.Linq
 @using System.Globalization
 @{
     /* =====================================================================
        QCU-CRAM  |  Views/Admin/QCU-CRAM_TimeSlots.cshtml
        One-to-one port of Guades_QCUCram_Admin/Guades_QCUCram_TimeSlots.aspx.
        ===================================================================== */
+    bool anyDelete = Model.Rows.Any(r => r.CanDelete);
     ViewBag.Title = "Time Slots";
     Layout = "~/Views/Shared/_QCU-CRAM_Layout.cshtml";
 
@@ -37,7 +39,7 @@
     }
     else
     {
-    <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-fixed-table qcu-slots-table">
+    <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-fixed-table qcu-slots-table @(anyDelete ? "qcu-has-delete" : "")">
         <thead>
             <tr><th>ID</th><th>Time slot</th><th>Status</th><th>Reservations</th><th>Actions</th></tr>
         </thead>
@@ -68,6 +70,11 @@
                                     <button type="submit" class="btn btn-sm btn-outline-danger"
                                             onclick="return qcuConfirm(this, { tone: 'danger', title: 'Delete this time slot?', message: 'The time slot is removed permanently. This cannot be undone.', confirmText: 'Delete' });">Delete</button>
                                 </form>
+                            }
+                            else if (anyDelete)
+                            {
+                                @* Holds the Delete position so Edit and Disable line up in every row *@
+                                <span class="btn btn-sm qcu-action-spacer" aria-hidden="true">Delete</span>
                             }
                         </div>
                     </td>
