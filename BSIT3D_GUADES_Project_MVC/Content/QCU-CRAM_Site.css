@@ -367,6 +367,18 @@ body {
     --bs-btn-hover-border-color: var(--qcu-orange-dark);
 }
 
+/* Approve is a real "go" action: green, not the site's orange call-to-action */
+.btn-success.qcu-approve {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #198754;
+    --bs-btn-border-color: #198754;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #157347;
+    --bs-btn-hover-border-color: #146c43;
+    --bs-btn-active-bg: #146c43;
+    --bs-btn-active-border-color: #13653f;
+}
+
 .btn-outline-secondary {
     --bs-btn-color: var(--qcu-blue);
     --bs-btn-border-color: var(--qcu-blue);
@@ -4117,11 +4129,9 @@ td.qcu-pagenav-cell {
     line-height: 1.35;
 }
 
-/* Pending: # (1) and Members (6) */
+/* Pending: # (1) */
 .qcu-queue-pending > thead > tr > th:nth-child(1),
-.qcu-queue-pending > thead > tr > th:nth-child(6),
-.qcu-queue-pending > tbody > tr > td:nth-child(1),
-.qcu-queue-pending > tbody > tr > td:nth-child(6) {
+.qcu-queue-pending > tbody > tr > td:nth-child(1) {
     text-align: center;
 }
 
@@ -4136,5 +4146,58 @@ td.qcu-pagenav-cell {
 }
 
 .qcu-queue-table .qcu-actions {
-    justify-content: flex-start;
+    justify-content: center;
+}
+
+/* ---- Fixed column widths so both queue tables line up and nothing is squeezed ---- */
+.qcu-queue-table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+.qcu-queue-table .qcu-actions-cell {
+    min-width: 0;
+}
+
+.qcu-queue-table > tbody > tr > td,
+.qcu-queue-table > thead > tr > th {
+    overflow-wrap: anywhere;
+}
+
+/* Pending: # | Submitted | Requester | Room | Date / Time | Actions */
+.qcu-queue-pending > thead > tr > th:nth-child(1) { width: 7%; }
+.qcu-queue-pending > thead > tr > th:nth-child(2) { width: 16%; }
+.qcu-queue-pending > thead > tr > th:nth-child(3) { width: 24%; }
+.qcu-queue-pending > thead > tr > th:nth-child(4) { width: 16%; }
+.qcu-queue-pending > thead > tr > th:nth-child(5) { width: 23%; }
+.qcu-queue-pending > thead > tr > th:nth-child(6) { width: 14%; }
+
+/* Upcoming: # | Requester | Room | Date / Time | Members | Status | Actions */
+.qcu-queue-upcoming > thead > tr > th:nth-child(1) { width: 7%; }
+.qcu-queue-upcoming > thead > tr > th:nth-child(2) { width: 27%; }
+.qcu-queue-upcoming > thead > tr > th:nth-child(3) { width: 13%; }
+.qcu-queue-upcoming > thead > tr > th:nth-child(4) { width: 20%; }
+.qcu-queue-upcoming > thead > tr > th:nth-child(5) { width: 9%; }
+.qcu-queue-upcoming > thead > tr > th:nth-child(6) { width: 11%; }
+.qcu-queue-upcoming > thead > tr > th:nth-child(7) { width: 13%; }
+
+/* Keep a time range such as "10:00 AM - 11:00 AM" on one line */
+.qcu-queue-pending > tbody > tr > td:nth-child(5),
+.qcu-queue-upcoming > tbody > tr > td:nth-child(4) {
+    white-space: nowrap;
+}
+
+/* Actions: centred under its heading */
+.qcu-queue-pending > thead > tr > th:last-child,
+.qcu-queue-pending > tbody > tr > td:last-child,
+.qcu-queue-upcoming > thead > tr > th:last-child,
+.qcu-queue-upcoming > tbody > tr > td:last-child {
+    text-align: center;
+}
+
+@media (max-width: 991px) {
+    .qcu-queue-table {
+        table-layout: auto;
+        min-width: 760px;
+    }
 }

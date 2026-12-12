@@ -12,7 +12,7 @@
          page head                 "Review Queue" / "Approve, reassign or decline..."
          "Pending requests"        count line + grid (#, Submitted, Requester,
                                    Room, Date / Time, Members, Purpose, Actions)
-         "Review request" modal    detail dl, members list, reason box,
+         "Review request" modal    same layout as the Records details pop-up + reason box,
                                    Close / Reassign instead / Decline / Approve
          "Reassign booking" modal  target select + reason, Close / Confirm
          "Upcoming approved bookings" grid with a Reassign button per row
@@ -99,7 +99,7 @@
     <div class="table-responsive">
         <table class="table table-bordered table-striped align-middle qcu-admin-table">
             <tbody>
-                <tr><td colspan="9">No pending requests. All caught up.</td></tr>
+                <tr><td colspan="6">No pending requests. All caught up.</td></tr>
             </tbody>
         </table>
     </div>
@@ -115,57 +115,32 @@ else
                 <th>Requester</th>
                 <th>Room</th>
                 <th>Date / Time</th>
-                <th>Members</th>
-                <th>Purpose</th>
                 <th>Actions</th>
             </tr>
         </thead>
         <tbody>
             @foreach (var row in pendingRows)
             {
-                    <tr>
-                        <td>@row.ReservationID</td>
-                        <td>@row.CreatedAt.ToString("MMM d, h:mm tt", inv)</td>
-                        <td>
-                            <strong>@row.Requester</strong><br />
-                            <small>
-                                @(row.StudentNumber + " | " + row.RequesterType + " | " + row.Program)
-                                <br />Strikes: @row.NoShowCount
-                            </small>
-                        </td>
-                        <td>@row.RoomName</td>
-                        <td>
-                            @row.ReservationDate.ToString("ddd, MMM d, yyyy", inv)<br />
-                            @row.SlotLabel
-                            @if (row.Overdue)
-                            {
-                                <br /><span class="badge text-bg-danger">Slot already started</span>
-                            }
-                        </td>
-                        <td>@row.NumberOfMembers</td>
-                        <td>@row.Purpose</td>
-                        <td class="qcu-actions-cell">
-                            <div class="qcu-actions">
-                                @if (!row.Overdue)
-                                {
-                                    <form method="post" action="@Url.Action("Approve", "Admin")" class="d-inline">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@row.ReservationID" />
-                                        <button type="submit" class="btn btn-sm btn-success"
-                                                onclick="return qcuConfirm(this, { tone: 'success', title: 'Approve this request?', message: 'The booking is confirmed and the requester is notified.', confirmText: 'Approve' });">
-                                            Approve
-                                        </button>
-                                    </form>
-
-                                    <a class="btn btn-sm btn-outline-warning"
-                                       href="@qUrl(null, row.ReservationID)">Reassign</a>
-                                }
-
-                                <a class="btn btn-sm btn-outline-primary"
-                                   href="@qUrl(row.ReservationID, null)">Review / Decline</a>
-                            </div>
-                        </td>
-                    </tr>
+                <tr>
+                    <td>@row.ReservationID</td>
+                    <td>@row.CreatedAt.ToString("MMM d, h:mm tt", inv)</td>
+                    <td>@row.Requester</td>
+                    <td>@row.RoomName</td>
+                    <td>
+                        @row.ReservationDate.ToString("ddd, MMM d, yyyy", inv)<br />
+                        @row.SlotLabel
+                        @if (row.Overdue)
+                        {
+                            <br /><span class="badge text-bg-danger">Slot already started</span>
+                        }
+                    </td>
+                    <td class="qcu-actions-cell">
+                        <div class="qcu-actions">
+                            <a class="btn btn-sm btn-outline-primary"
+                               href="@qUrl(row.ReservationID, null)">Review</a>
+                        </div>
+                    </td>
+                </tr>
             }
         </tbody>
     </table>
@@ -173,17 +148,17 @@ else
 @Html.Partial("_QCU-CRAM_Pager", pendingPager)
 }
 
-@* ===== Review / decline (pop-up modal) ===== *@
+@* ===== Review / decline (pop-up modal) - same layout as the Records details pop-up ===== *@
 @if (Model.Detail != null)
 {
     bool overdue = Model.Detail.SlotStart <= now;
 
     <div class="qcu-form-overlay is-open">
-        <div class="qcu-form-modal qcu-form-modal-lg" role="dialog" aria-modal="true"
+        <div class="qcu-form-modal qcu-form-modal-lg qcu-detail-modal" role="dialog" aria-modal="true"
              aria-labelledby="reviewModalTitle" tabindex="-1">
 
             <div class="qcu-form-head">
-                <div class="qcu-form-title" id="reviewModalTitle">Review request</div>
+                <div class="qcu-form-title" id="reviewModalTitle">Review request #@Model.Detail.ReservationID</div>
                 <a class="qcu-form-close" href="@qUrl(null, null)" data-qcu-close aria-label="Close">&times;</a>
             </div>
 
@@ -197,50 +172,9 @@ else
                         <div class="alert alert-warning">The slot has already started, so this request can only be declined.</div>
                     }
 
-                    <dl class="row mb-0">
-                        <dt class="col-sm-3">Reservation #</dt>
-                        <dd class="col-sm-9">@Model.Detail.ReservationID</dd>
+                    @Html.Partial("~/Views/Admin/_QCU-CRAM_ReservationDetail.cshtml", Model.Detail)
 
-                        <dt class="col-sm-3">Requester</dt>
-                        <dd class="col-sm-9">@Model.Detail.RequesterName</dd>
-
-                        <dt class="col-sm-3">ID / Type</dt>
-                        <dd class="col-sm-9">@(Model.Detail.StudentNumber + " | " + Model.Detail.RequesterType)</dd>
-
-                        <dt class="col-sm-3">Program</dt>
-                        <dd class="col-sm-9">@Model.Detail.Program</dd>
-
-                        <dt class="col-sm-3">Strikes (no-shows)</dt>
-                        <dd class="col-sm-9">@Model.Detail.NoShowCount</dd>
-
-                        <dt class="col-sm-3">Room</dt>
-                        <dd class="col-sm-9">@Model.Detail.RoomName</dd>
-
-                        <dt class="col-sm-3">Date</dt>
-                        <dd class="col-sm-9">@Model.Detail.ReservationDate.ToString("dddd, MMM d, yyyy", inv)</dd>
-
-                        <dt class="col-sm-3">Time</dt>
-                        <dd class="col-sm-9">@Model.Detail.SlotLabel</dd>
-
-                        <dt class="col-sm-3">Group size</dt>
-                        <dd class="col-sm-9">@Model.Detail.NumberOfMembers</dd>
-
-                        <dt class="col-sm-3">Purpose</dt>
-                        <dd class="col-sm-9">@Model.Detail.Purpose</dd>
-
-                        <dt class="col-sm-3">Submitted</dt>
-                        <dd class="col-sm-9">@Model.Detail.CreatedAt.ToString("MMM d, yyyy h:mm tt", inv)</dd>
-                    </dl>
-
-                    <h6 class="mt-3">Members (@Model.Detail.Members.Count)</h6>
-                    <ol class="mb-0">
-                        @foreach (var m in Model.Detail.Members)
-                        {
-                            <li>@m.FullName</li>
-                        }
-                    </ol>
-
-                    <div class="mb-3 mt-3">
+                    <div class="mb-3 mt-4">
                         <label class="form-label" for="txtReason">Reason (required when declining)</label>
                         <textarea id="txtReason" name="reason" rows="2" maxlength="250" class="form-control"></textarea>
                         <div class="form-text">The student sees this reason in their notification. Maximum 250 characters.</div>
@@ -263,7 +197,7 @@ else
 
                     @if (!overdue)
                     {
-                        <button type="submit" class="btn btn-success"
+                        <button type="submit" class="btn btn-success qcu-approve"
                                 formaction="@Url.Action("Approve", "Admin")"
                                 onclick="return qcuConfirm(this, { tone: 'success', title: 'Approve this request?', message: 'The booking is confirmed and the requester is notified.', confirmText: 'Approve' });">
                             Approve
