@@ -31,18 +31,11 @@
     Func<DateTime, string> day = d => d.ToString("yyyy-MM-dd", inv);
     DateTime today = QCUCRAM_Clock.Today;
 
-    // Source StatusBadge(): Approved bg-success, Reassigned bg-info text-dark,
-    // CheckedIn bg-primary, Completed bg-dark, anything else bg-light text-dark.
+    // One colour scheme for every status pill in the system (.badge.is-* in the site stylesheet).
     Func<string, string> badgeCss = s =>
     {
-        switch (s)
-        {
-            case QCUCRAM_Status.Approved: return "bg-success";
-            case QCUCRAM_Status.Reassigned: return "bg-info text-dark";
-            case QCUCRAM_Status.CheckedIn: return "bg-primary";
-            case QCUCRAM_Status.Completed: return "bg-dark";
-            default: return "bg-light text-dark";
-        }
+        string css = QCUCRAM_Status.CssClass(s);
+        return string.IsNullOrEmpty(css) ? "bg-secondary" : css;
     };
 }
 
@@ -101,13 +94,13 @@
     </p>
 
     <div class="table-responsive">
-        <table class="table table-bordered table-striped align-middle qcu-admin-table">
+        <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-sched-table">
             @if (Model.Rows == null || Model.Rows.Count == 0)
             {
                 @* GridView EmptyDataText renders the text alone, no header row *@
                 <tbody>
                     <tr>
-                        <td colspan="7">No confirmed bookings for this date.</td>
+                        <td colspan="6">No confirmed bookings for this date.</td>
                     </tr>
                 </tbody>
             }
@@ -118,9 +111,8 @@
                         <th scope="col">Time</th>
                         <th scope="col">Room</th>
                         <th scope="col">Requester</th>
-                        <th scope="col">Program</th>
+                        <th scope="col">ID / Student No.</th>
                         <th scope="col">Members</th>
-                        <th scope="col">Purpose</th>
                         <th scope="col">Status</th>
                     </tr>
                 </thead>
@@ -130,10 +122,9 @@
                         <tr>
                             <td>@row.TimeText</td>
                             <td>@row.RoomName</td>
-                            <td><strong>@row.RequesterName</strong><br /><small>@row.StudentNumber | @row.RequesterType</small></td>
-                            <td>@row.Program</td>
+                            <td>@row.RequesterName</td>
+                            <td>@row.StudentNumber</td>
                             <td>@row.NumberOfMembers.ToString(inv)</td>
-                            <td>@row.Purpose</td>
                             <td><span class="badge @badgeCss(row.Status)">@(row.Status == QCUCRAM_Status.CheckedIn ? "Checked In" : row.Status)</span></td>
                         </tr>
                     }

@@ -4332,3 +4332,43 @@ td.qcu-pagenav-cell {
         min-width: 680px;
     }
 }
+
+
+/* =====================================================================
+   Status pills: one look everywhere. Colours come from .badge.is-* above
+   (Pending yellow, Approved green, Reassigned cyan, Checked In blue,
+   Completed dark green, Declined/Forfeited red, Cancelled grey).
+   ===================================================================== */
+.badge {
+    white-space: nowrap;
+}
+
+/* =====================================================================
+   Daily Schedule table: set up exactly like the Records table - few
+   columns, one line per row, headings on the cells' baseline, short
+   columns (Members, Status) centred in the heading and in the rows.
+   ===================================================================== */
+.qcu-sched-table > thead > tr > th {
+    white-space: nowrap;
+    vertical-align: middle;
+    text-align: left;
+}
+
+.qcu-sched-table > tbody > tr > td {
+    white-space: nowrap;
+    vertical-align: middle;
+    text-align: left;
+}
+
+/* Members (5) and Status (6) */
+.qcu-sched-table > thead > tr > th:nth-child(5),
+.qcu-sched-table > thead > tr > th:nth-child(6),
+.qcu-sched-table > tbody > tr > td:nth-child(5),
+.qcu-sched-table > tbody > tr > td:nth-child(6) {
+    text-align: center;
+}
+
+.qcu-sched-table > tbody > tr > td[colspan] {
+    text-align: left;
+    white-space: normal;
+}

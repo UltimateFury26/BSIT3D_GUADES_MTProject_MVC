@@ -237,18 +237,9 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
         /// <summary>Dashboard.aspx.cs StatusBadge - the exact Bootstrap 5 classes it emitted.</summary>
         private static string DashboardBadge(string status)
         {
-            switch (status)
-            {
-                case QCUCRAM_Status.Pending: return "bg-warning text-dark";
-                case QCUCRAM_Status.Approved: return "bg-success";
-                case QCUCRAM_Status.Reassigned: return "bg-info text-dark";
-                case QCUCRAM_Status.Declined: return "bg-danger";
-                case QCUCRAM_Status.Cancelled: return "bg-secondary";
-                case QCUCRAM_Status.CheckedIn: return "bg-primary";
-                case QCUCRAM_Status.Completed: return "bg-dark";
-                case QCUCRAM_Status.Forfeited: return "bg-danger";
-                default: return "bg-light text-dark";
-            }
+            // Same .badge.is-* colours as the Records, Daily Schedule and student pages.
+            string css = QCUCRAM_Status.CssClass(status);
+            return string.IsNullOrEmpty(css) ? "bg-secondary" : css;
         }
 
         // ==================================================================
@@ -333,13 +324,8 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
         /// <summary>Queue.aspx.cs StatusBadge - the exact Bootstrap classes it emitted.</summary>
         private static string QueueBadge(string status)
         {
-            switch (status)
-            {
-                case QCUCRAM_Status.Pending: return "text-bg-warning";
-                case QCUCRAM_Status.Approved: return "text-bg-success";
-                case QCUCRAM_Status.Reassigned: return "text-bg-info";
-                default: return "text-bg-secondary";
-            }
+            string css = QCUCRAM_Status.CssClass(status);
+            return string.IsNullOrEmpty(css) ? "bg-secondary" : css;
         }
 
         /// <summary>One grid row, with the same display values Queue.aspx.cs built.</summary>

@@ -18,19 +18,9 @@
 
     var status = Convert.ToString(Model ?? string.Empty).Trim();
 
-    string css;
-    switch (status)
-    {
-        case "Pending": css = "bg-warning text-dark"; break;
-        case "Approved": css = "bg-success"; break;
-        case "Reassigned": css = "bg-info text-dark"; break;
-        case "Declined": css = "bg-danger"; break;
-        case "Cancelled": css = "bg-secondary"; break;
-        case "CheckedIn": css = "bg-primary"; break;
-        case "Completed": css = "bg-dark"; break;
-        case "Forfeited": css = "bg-danger"; break;
-        default: css = "bg-light text-dark"; break;
-    }
+    // Same colours as every other status pill: the .badge.is-* rules in QCU-CRAM_Site.css.
+    string css = BSIT3D_GUADES_Project_MVC.QCUCRAM_Helpers.QCUCRAM_Status.CssClass(status);
+    if (string.IsNullOrEmpty(css)) { css = "bg-secondary"; }
 
     var label = status == "CheckedIn" ? "Checked In"
               : string.IsNullOrEmpty(status) ? "Unknown"

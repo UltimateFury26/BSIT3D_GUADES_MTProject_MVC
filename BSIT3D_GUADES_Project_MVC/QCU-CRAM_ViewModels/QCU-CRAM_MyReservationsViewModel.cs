@@ -62,7 +62,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels
 
         public string Status
         {
-            get { return Item == null ? string.Empty : Item.Status; }
+            get { return Item == null ? string.Empty : (Item.Status == "CheckedIn" ? "Checked In" : Item.Status); }
         }
 
         /// <summary>
@@ -71,7 +71,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels
         /// </summary>
         public string StatusLabel
         {
-            get { return Item == null ? string.Empty : Item.Status; }
+            get { return Item == null ? string.Empty : (Item.Status == "CheckedIn" ? "Checked In" : Item.Status); }
         }
 
         /// <summary>
@@ -82,17 +82,8 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels
         {
             get
             {
-                switch (Status)
-                {
-                    case "Pending": return "text-bg-warning";
-                    case "Approved": return "text-bg-success";
-                    case "Reassigned": return "text-bg-info";
-                    case "CheckedIn": return "text-bg-primary";
-                    case "Completed": return "text-bg-dark";
-                    case "Declined": return "text-bg-danger";
-                    case "Forfeited": return "text-bg-danger";
-                    default: return "text-bg-secondary";
-                }
+                string css = BSIT3D_GUADES_Project_MVC.QCUCRAM_Helpers.QCUCRAM_Status.CssClass(Status);
+                return string.IsNullOrEmpty(css) ? "bg-secondary" : css;
             }
         }
 
