@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
 using BSIT3D_GUADES_Project_MVC.QCUCRAM_Data;
 using BSIT3D_GUADES_Project_MVC.QCUCRAM_Helpers;
@@ -497,13 +498,28 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
         // =================================================================
         //  Student accounts
         // =================================================================
+        public static readonly string[] StudentSortKeys =
+            { "StudentNumber", "Name", "Email", "Program", "Type", "NoShows", "Restricted", "Reservations" };
+
         public static QCUCRAMStudentsViewModel Students(string search, string program,
+                                                        int page, int pageSize)
+        {
+            return Students(search, program, null, null, page, pageSize);
+        }
+
+        public static QCUCRAMStudentsViewModel Students(string search, string program,
+                                                        string sort, string dir,
                                                         int page, int pageSize)
         {
             QCUCRAMStudentsViewModel vm = new QCUCRAMStudentsViewModel();
             vm.Search = (search ?? "").Trim();
             vm.Program = (program ?? "").Trim();
-            vm.PageSize = pageSize < 1 ? 10 : pageSize;   // GridView PageSize="10"
+            vm.PageSize = pageSize < 1 ? 20 : pageSize;
+
+            // Whitelist the sort key; anything else keeps the default order.
+            string sortKey = (sort ?? "").Trim();
+            vm.Sort = Array.IndexOf(StudentSortKeys, sortKey) >= 0 ? sortKey : string.Empty;
+            vm.Dir = string.Equals(dir, "desc", StringComparison.OrdinalIgnoreCase) ? "desc" : "asc";
 
             foreach (string p in QCUCRAM_Programs.All) { vm.ProgramOptions.Add(p); }
             foreach (string t in QCUCRAM_Programs.RequesterTypes) { vm.RequesterTypes.Add(t); }
@@ -541,6 +557,11 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
 
                 Dictionary<int, int> counts = ReservationCountsBy(db, "StudentID");
 
+                if (vm.Sort.Length > 0)
+                {
+                    all = SortStudents(all, counts, vm.Sort, vm.Dir == "desc");
+                }
+
                 int skip = (current - 1) * vm.PageSize;
                 int take = Math.Min(vm.PageSize, Math.Max(0, all.Count - skip));
 
@@ -563,12 +584,84 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
                         NoShowCount = s.NoShowCount,
                         IsRestricted = s.IsRestricted,
                         RestrictionLiftDate = s.RestrictionLiftDate,
-                        ReservationCount = used
+                        ReservationCount = used,
+                        CreatedAt = s.CreatedAt
                     });
                 }
             }
 
             return vm;
+        }
+
+        /// <summary>One student for the Details pop-up: the list columns plus no-shows, restriction, reservations and sign-up date.</summary>
+        public static QCUCRAMStudentRow LoadStudentDetail(int studentId)
+        {
+            using (QCUCRAM_Db db = new QCUCRAM_Db())
+            {
+                QCUCRAM_Student s = new QCUCRAM_StudentRepository(db).GetById(studentId);
+                if (s == null) { return null; }
+
+                int used;
+                ReservationCountsBy(db, "StudentID").TryGetValue(s.StudentID, out used);
+
+                return new QCUCRAMStudentRow
+                {
+                    StudentID = s.StudentID,
+                    StudentNumber = s.StudentNumber,
+                    LastName = s.LastName,
+                    FirstName = s.FirstName,
+                    MI = s.MI,
+                    Email = s.Email,
+                    Program = s.Program,
+                    RequesterType = s.RequesterType,
+                    NoShowCount = s.NoShowCount,
+                    IsRestricted = s.IsRestricted,
+                    RestrictionLiftDate = s.RestrictionLiftDate,
+                    ReservationCount = used,
+                    CreatedAt = s.CreatedAt
+                };
+            }
+        }
+
+        // Stable sort (LINQ OrderBy), ties broken by student number so paging stays predictable.
+        private static List<QCUCRAM_Student> SortStudents(List<QCUCRAM_Student> list,
+                                                          Dictionary<int, int> counts,
+                                                          string key, bool desc)
+        {
+            Func<QCUCRAM_Student, int> reservations = s =>
+            {
+                int n;
+                counts.TryGetValue(s.StudentID, out n);
+                return n;
+            };
+
+            IOrderedEnumerable<QCUCRAM_Student> ordered;
+            switch (key)
+            {
+                case "Name":
+                    ordered = Order(list, s => (s.LastName ?? "") + "|" + (s.FirstName ?? ""), desc); break;
+                case "Email":
+                    ordered = Order(list, s => (s.Email ?? "").ToLowerInvariant(), desc); break;
+                case "Program":
+                    ordered = Order(list, s => (s.Program ?? "").ToLowerInvariant(), desc); break;
+                case "Type":
+                    ordered = Order(list, s => (s.RequesterType ?? "").ToLowerInvariant(), desc); break;
+                case "NoShows":
+                    ordered = Order(list, s => s.NoShowCount, desc); break;
+                case "Restricted":
+                    ordered = Order(list, s => s.IsRestricted ? 1 : 0, desc); break;
+                case "Reservations":
+                    ordered = Order(list, reservations, desc); break;
+                default:
+                    ordered = Order(list, s => s.StudentNumber ?? "", desc); break;
+            }
+            return ordered.ThenBy(s => s.StudentNumber ?? "", StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        private static IOrderedEnumerable<QCUCRAM_Student> Order<TKey>(
+            List<QCUCRAM_Student> list, Func<QCUCRAM_Student, TKey> selector, bool desc)
+        {
+            return desc ? list.OrderByDescending(selector) : list.OrderBy(selector);
         }
 
         public static QCUCRAMStudentEditModel LoadStudent(int studentId)

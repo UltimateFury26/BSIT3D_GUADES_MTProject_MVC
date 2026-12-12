@@ -138,10 +138,16 @@ namespace BSIT3D_GUADES_Project_MVC.Controllers
         //  Student accounts
         // =================================================================
         [HttpGet]
-        public ActionResult Students(string q, string program, int? page, int? edit)
+        public ActionResult Students(string q, string program, string sort, string dir, int? page, int? edit, int? detail)
         {
             QCUCRAMStudentsViewModel vm =
-                QCUCRAMSetupService.Students(q, program, page ?? 1, 10);   // GridView PageSize="10"
+                QCUCRAMSetupService.Students(q, program, sort, dir, page ?? 1, 20);   // 20 rows per page
+
+            // detail = id -> read-only Details pop-up (Edit / Reset Password / Delete live inside it)
+            if (detail.HasValue && detail.Value > 0 && !edit.HasValue)
+            {
+                vm.Detail = QCUCRAMSetupService.LoadStudentDetail(detail.Value);
+            }
 
             // edit absent -> plain list; edit = 0 -> "Add student"; edit > 0 -> "Edit student"
             if (edit.HasValue)
@@ -211,6 +217,14 @@ namespace BSIT3D_GUADES_Project_MVC.Controllers
 
             int page;
             if (int.TryParse(Request.Form["page"], out page) && page > 1) { route["page"] = page; }
+
+            // keep the column sort across Save / Reset / Delete (the service whitelists the key)
+            string sort = (Request.Form["sort"] ?? string.Empty).Trim();
+            if (sort.Length > 0)
+            {
+                route["sort"] = sort;
+                route["dir"] = string.Equals(Request.Form["dir"], "desc", System.StringComparison.OrdinalIgnoreCase) ? "desc" : "asc";
+            }
 
             if (edit.HasValue) { route["edit"] = edit.Value; }
             return route;

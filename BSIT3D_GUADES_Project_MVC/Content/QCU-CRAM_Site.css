@@ -4453,3 +4453,155 @@ td.qcu-pagenav-cell {
         min-width: 640px;
     }
 }
+
+
+/* =====================================================================
+   Students and Admin Accounts tables: same fixed-column setup as Rooms and
+   Time Slots (widths add up to 100%, headings on the cells' baseline, short
+   columns and Actions centred), plus one set of action-button colours:
+   Edit = QCU blue, Disable / Enable = grey, Reset Password = QCU orange,
+   Delete = red.
+   ===================================================================== */
+
+/* Students: Student No. | Name | Email | Program | Actions (Details) */
+.qcu-students-table > thead > tr > th:nth-child(1) { width: 15%; }
+.qcu-students-table > thead > tr > th:nth-child(2) { width: 25%; }
+.qcu-students-table > thead > tr > th:nth-child(3) { width: 28%; }
+.qcu-students-table > thead > tr > th:nth-child(4) { width: 20%; }
+.qcu-students-table > thead > tr > th:nth-child(5) { width: 12%; }
+
+.qcu-students-table > tbody > tr > td:nth-child(1) {
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
+
+/* Actions centred */
+.qcu-students-table > thead > tr > th:nth-child(5),
+.qcu-students-table > tbody > tr > td:nth-child(5) {
+    text-align: center;
+}
+
+/* Admin Accounts: Username | Full Name | Status | Actions */
+.qcu-admins-table > thead > tr > th:nth-child(1) { width: 26%; }
+.qcu-admins-table > thead > tr > th:nth-child(2) { width: 32%; }
+.qcu-admins-table > thead > tr > th:nth-child(3) { width: 14%; }
+.qcu-admins-table > thead > tr > th:nth-child(4) { width: 28%; }
+
+.qcu-admins-table > thead > tr > th:nth-child(n+3),
+.qcu-admins-table > tbody > tr > td:nth-child(n+3) {
+    text-align: center;
+}
+
+/* Search bar on Students */
+.qcu-students-search {
+    max-width: 640px;
+}
+
+/* ---- Action button colours (these two tables) ---- */
+.qcu-students-table .btn-outline-primary,
+.qcu-admins-table .btn-outline-primary {
+    --bs-btn-color: var(--qcu-blue);
+    --bs-btn-border-color: var(--qcu-blue);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--qcu-blue);
+    --bs-btn-hover-border-color: var(--qcu-blue);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--qcu-blue-dark);
+    --bs-btn-active-border-color: var(--qcu-blue-dark);
+}
+
+.qcu-students-table .btn-outline-warning,
+.qcu-admins-table .btn-outline-warning {
+    --bs-btn-color: var(--qcu-orange-dark);
+    --bs-btn-border-color: var(--qcu-orange);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--qcu-orange);
+    --bs-btn-hover-border-color: var(--qcu-orange);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--qcu-orange-dark);
+    --bs-btn-active-border-color: var(--qcu-orange-dark);
+}
+
+.qcu-students-table .btn-outline-danger,
+.qcu-admins-table .btn-outline-danger {
+    --bs-btn-color: #b02a37;
+    --bs-btn-border-color: #b02a37;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #b02a37;
+    --bs-btn-hover-border-color: #b02a37;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #8f2230;
+    --bs-btn-active-border-color: #8f2230;
+}
+
+@media (max-width: 991px) {
+    .qcu-students-table {
+        min-width: 720px;
+    }
+
+    .qcu-admins-table {
+        min-width: 640px;
+    }
+}
+
+
+/* ---------- Student Details pop-up ---------- */
+.qcu-form-modal.qcu-student-detail {
+    max-width: 820px;
+}
+
+.qcu-student-detail .qcu-student-id {
+    margin: .25rem 0 1rem;
+    padding: 12px 16px;
+    background: var(--qcu-card-soft);
+    border-left: 4px solid var(--qcu-orange);
+    border-radius: 4px;
+}
+
+.qcu-student-detail .qcu-student-name {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--qcu-blue-dark);
+}
+
+.qcu-student-detail .qcu-student-sub {
+    color: #5b6b7b;
+    font-size: .9rem;
+}
+
+/* Footer: Close on the left, the actions on the right; wraps on small screens */
+.qcu-student-foot {
+    flex-wrap: wrap;
+}
+
+    .qcu-student-foot > .btn:first-child {
+        margin-right: auto;
+    }
+
+.qcu-student-foot .btn-outline-warning {
+    --bs-btn-color: var(--qcu-orange-dark);
+    --bs-btn-border-color: var(--qcu-orange);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--qcu-orange);
+    --bs-btn-hover-border-color: var(--qcu-orange);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--qcu-orange-dark);
+    --bs-btn-active-border-color: var(--qcu-orange-dark);
+}
+
+.qcu-student-foot .btn-outline-danger {
+    --bs-btn-color: #b02a37;
+    --bs-btn-border-color: #b02a37;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #b02a37;
+    --bs-btn-hover-border-color: #b02a37;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #8f2230;
+    --bs-btn-active-border-color: #8f2230;
+}
+
+@media (max-width: 575px) {
+    .qcu-student-foot > .btn:first-child {
+        margin-right: 0;
+    }
+}

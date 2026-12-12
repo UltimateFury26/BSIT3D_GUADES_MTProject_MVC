@@ -127,6 +127,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels
         public bool IsRestricted { get; set; }
         public DateTime? RestrictionLiftDate { get; set; }
         public int ReservationCount { get; set; }
+        public DateTime? CreatedAt { get; set; }
 
         public string FullName
         {
@@ -175,11 +176,17 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels
     {
         public List<QCUCRAMStudentRow> Rows { get; set; }
         public QCUCRAMStudentEditModel Edit { get; set; }
+        /// <summary>The student shown in the Details pop-up (?detail=id); null = pop-up closed.</summary>
+        public QCUCRAMStudentRow Detail { get; set; }
         public bool ModalOpen { get; set; }
         public string ModalError { get; set; }
 
         public string Search { get; set; }
         public string Program { get; set; }
+        /// <summary>Sort key (StudentNumber, Name, Email, Program, Type, NoShows, Restricted, Reservations); empty = default order.</summary>
+        public string Sort { get; set; }
+        /// <summary>"asc" or "desc".</summary>
+        public string Dir { get; set; }
         public int Page { get; set; }
         public int PageSize { get; set; }
         public int TotalRows { get; set; }
@@ -202,6 +209,8 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_ViewModels
             Rows = new List<QCUCRAMStudentRow>();
             ProgramOptions = new List<string>();
             RequesterTypes = new List<string>();
+            Sort = string.Empty;
+            Dir = "asc";
             Page = 1;
             PageSize = 20;
         }

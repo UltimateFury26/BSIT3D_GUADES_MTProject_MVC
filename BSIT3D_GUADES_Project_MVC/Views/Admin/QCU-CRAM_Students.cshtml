@@ -20,6 +20,23 @@
     string qParam = string.IsNullOrWhiteSpace(Model.Search) ? null : Model.Search;
     object pageParam = Model.Page > 1 ? (object)Model.Page : null;
 
+    // Column sort travels in the URL too (same idea as the Records table).
+    string sortParam = string.IsNullOrEmpty(Model.Sort) ? null : Model.Sort;
+    string dirParam = string.IsNullOrEmpty(Model.Sort) ? null : Model.Dir;
+
+    string closeUrl = Url.Action("Students", new { q = qParam, sort = sortParam, dir = dirParam, page = pageParam });
+
+    Func<string, string> sortUrl = key => Url.Action("Students", new
+    {
+        q = qParam,
+        sort = key,
+        dir = (Model.Sort == key && Model.Dir == "asc") ? "desc" : "asc",
+        page = 1
+    });
+
+    Func<string, string> arrow = key =>
+        Model.Sort != key ? string.Empty : (Model.Dir == "asc" ? " \u25B2" : " \u25BC");
+
     // lblCount: the search text is HTML-encoded by Razor
     string countLine = string.IsNullOrWhiteSpace(Model.Search)
         ? Model.TotalRows + " student(s) registered."
@@ -39,46 +56,60 @@
     if (!isNew && curProgram.Length > 0 && !programChoices.Contains(curProgram)) { programChoices.Insert(0, curProgram); }
 }
 
-<div class="qcu-page-head">
-    <h2>Students</h2>
-    <p>Manage student accounts</p>
+<div class="qcu-page-bar">
+    <div class="qcu-page-head">
+        <h2>Students</h2>
+        <p>Manage student accounts</p>
+    </div>
+    <a class="btn btn-primary qcu-add-btn" href="@Url.Action("Students", new { edit = 0, q = qParam, sort = sortParam, dir = dirParam, page = pageParam })">+ Add Student</a>
 </div>
 
-@* Search box on the left, "+ Add Student" on the right *@
-<div class="qcu-page-bar qcu-page-bar-search">
-    <form method="get" action="@Url.Action("Students")" class="qcu-toolbar">
-        <div class="input-group">
-            <input type="text" id="txtSearch" name="q" class="form-control" maxlength="100" data-live-btn="btnSearch" autocomplete="off"
-                   placeholder="Search by number, name, email, or program" value="@Model.Search" />
-            <button type="submit" id="btnSearch" class="btn btn-primary">Search</button>
-            <a id="btnClearSearch" class="btn btn-outline-secondary" href="@Url.Action("Students")">Clear</a>
-        </div>
-    </form>
-    <a class="btn btn-primary qcu-add-btn" href="@Url.Action("Students", new { edit = 0, q = qParam, page = pageParam })">+ Add Student</a>
-</div>
-<p class="text-muted">@countLine</p>
+@* Search box sits under the heading, like the filter bar on Records *@
+<form method="get" action="@Url.Action("Students")" class="qcu-toolbar qcu-students-search mb-2">
+    @if (sortParam != null)
+    {
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="dir" value="@Model.Dir" />
+    }
+    <div class="input-group">
+        <input type="text" id="txtSearch" name="q" class="form-control" maxlength="100" data-live-btn="btnSearch" autocomplete="off"
+               placeholder="Search by number, name, email, or program" value="@Model.Search" />
+        <button type="submit" id="btnSearch" class="btn btn-primary">Search</button>
+        <a id="btnClearSearch" class="btn btn-outline-secondary" href="@Url.Action("Students")">Clear</a>
+    </div>
+</form>
+<p class="text-muted qcu-records-count">
+    @if (Model.Rows.Count == 0)
+    {
+        @countLine
+    }
+    else
+    {
+        int firstShown = (Model.Page - 1) * Model.PageSize + 1;
+        int lastShown = firstShown + Model.Rows.Count - 1;
+        <text>Showing <strong>@firstShown&ndash;@lastShown</strong> of <strong>@Model.TotalRows</strong>
+        student(s)@(string.IsNullOrWhiteSpace(Model.Search) ? "" : " matching \"" + Model.Search + "\"")
+        &middot; Page @pager.Page of @pager.TotalPages</text>
+    }
+</p>
 
 <div class="table-responsive">
     @if (Model.Rows.Count == 0)
     {
         @* GridView EmptyDataText: just the message, no header row *@
-        <table class="table table-bordered table-striped qcu-admin-table qcu-compact">
+        <table class="table table-bordered table-striped qcu-admin-table">
             <tr><td>No students found.</td></tr>
         </table>
     }
     else
     {
-        <table class="table table-bordered table-striped qcu-admin-table qcu-compact">
+        <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-fixed-table qcu-students-table">
             <thead>
                 <tr>
-                    <th>ID / Student No.</th>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Program</th>
-                    <th>Type</th>
-                    <th>No-Shows</th>
-                    <th>Restricted</th>
-                    <th>Reservations</th>
+                    <th><a href="@sortUrl("StudentNumber")">Student No.@(arrow("StudentNumber"))</a></th>
+                    <th><a href="@sortUrl("Name")">Name@(arrow("Name"))</a></th>
+                    <th><a href="@sortUrl("Email")">Email@(arrow("Email"))</a></th>
+                    <th><a href="@sortUrl("Program")">Program@(arrow("Program"))</a></th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -90,33 +121,9 @@
                         <td>@row.FullName</td>
                         <td>@row.Email</td>
                         <td>@row.Program</td>
-                        <td>@row.RequesterType</td>
-                        <td>@row.NoShowCount</td>
-                        <td>@row.RestrictionText</td>
-                        <td>@row.ReservationCount</td>
-                        <td class="qcu-actions-cell qcu-actions-narrow">
-                            <div class="qcu-actions qcu-actions-stack">
-                                <a class="btn btn-sm btn-outline-primary" href="@Url.Action("Students", new { edit = row.StudentID, q = qParam, page = pageParam })">Edit</a>
-
-                                <form method="post" action="@Url.Action("ResetStudentPassword", new { id = row.StudentID })" class="d-inline">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="q" value="@Model.Search" />
-                                    <input type="hidden" name="page" value="@Model.Page" />
-                                    <button type="submit" class="btn btn-sm btn-outline-warning"
-                                            onclick="return qcuConfirm(this, { tone: 'warning', title: 'Reset this password?', message: 'A new temporary password will be generated and shown on this page. The student uses it to sign in.', confirmText: 'Reset password' });">Reset Password</button>
-                                </form>
-
-                                @* Delete is only shown for an account with no reservations *@
-                                @if (row.CanDelete)
-                                {
-                                    <form method="post" action="@Url.Action("DeleteStudent", new { id = row.StudentID })" class="d-inline">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="q" value="@Model.Search" />
-                                        <input type="hidden" name="page" value="@Model.Page" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger"
-                                                onclick="return qcuConfirm(this, { tone: 'danger', title: 'Delete this student?', message: 'The account is removed permanently. This cannot be undone.', confirmText: 'Delete' });">Delete</button>
-                                    </form>
-                                }
+                        <td class="qcu-actions-cell">
+                            <div class="qcu-actions">
+                                <a class="btn btn-sm btn-outline-primary" href="@Url.Action("Students", new { detail = row.StudentID, q = qParam, sort = sortParam, dir = dirParam, page = pageParam })">Details</a>
                             </div>
                         </td>
                     </tr>
@@ -144,11 +151,13 @@
     SubmitText = isNew ? "Add Student" : "Update Student",
     SizeClass = "qcu-form-modal-lg",
     Needs = "#RequesterType|#StudentNumber|#LastName|#FirstName|#Email|#Program",
-    CancelUrl = Url.Action("Students", new { q = qParam, page = pageParam }),
+    CancelUrl = Url.Action("Students", new { q = qParam, sort = sortParam, dir = dirParam, page = pageParam }),
     Body = @<text>
         <input type="hidden" name="StudentID" value="@(isNew ? 0 : Model.Edit.StudentID)" />
         <input type="hidden" name="q" value="@Model.Search" />
         <input type="hidden" name="page" value="@Model.Page" />
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="dir" value="@Model.Dir" />
 
         <div class="row">
             <div class="col-md-6 mb-3">
@@ -218,3 +227,102 @@
         }
     </text>
 })
+
+@* ============ Student Details pop-up (opened from the Details button) ============ *@
+@if (Model.Detail != null)
+{
+    var d = Model.Detail;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+
+    <div class="qcu-form-overlay is-open">
+        <div class="qcu-form-modal qcu-form-modal-lg qcu-detail-modal qcu-student-detail" role="dialog" aria-modal="true"
+             aria-labelledby="studentDetailTitle" tabindex="-1">
+
+            <div class="qcu-form-head">
+                <div class="qcu-form-title" id="studentDetailTitle">Student Details</div>
+                <a class="qcu-form-close" href="@closeUrl" aria-label="Close">&times;</a>
+            </div>
+
+            <div class="qcu-form-body">
+                <div class="qcu-student-id">
+                    <div class="qcu-student-name">@d.FullName</div>
+                    <div class="qcu-student-sub">@d.StudentNumber &middot; @d.RequesterType</div>
+                </div>
+
+                <div class="qcu-detail-grid">
+                    <section>
+                        <h6 class="qcu-subhead">Student information</h6>
+                        <table class="table table-sm table-bordered qcu-detail-table mb-0">
+                            <tbody>
+                                <tr><th>ID / Student No.</th><td>@d.StudentNumber</td></tr>
+                                <tr><th>Full name</th><td>@d.FullName</td></tr>
+                                <tr><th>Email</th><td>@d.Email</td></tr>
+                                <tr><th>Program</th><td>@d.Program</td></tr>
+                                <tr><th>Requester type</th><td>@d.RequesterType</td></tr>
+                                <tr><th>Registered</th><td>@(d.CreatedAt.HasValue ? d.CreatedAt.Value.ToString("MMM d, yyyy h:mm tt", inv) : "-")</td></tr>
+                            </tbody>
+                        </table>
+                    </section>
+
+                    <section>
+                        <h6 class="qcu-subhead">Booking record</h6>
+                        <table class="table table-sm table-bordered qcu-detail-table mb-0">
+                            <tbody>
+                                <tr><th>No-shows</th><td><span class="badge @(d.NoShowCount > 0 ? "text-bg-warning" : "text-bg-secondary")">@d.NoShowCount</span></td></tr>
+                                <tr>
+                                    <th>Restriction</th>
+                                    <td>
+                                        @if (d.IsRestricted)
+                                        {
+                                            <span class="badge text-bg-danger">Restricted</span>
+                                            if (d.RestrictionLiftDate.HasValue)
+                                            {
+                                                <div class="small text-muted mt-1">Until @d.RestrictionLiftDate.Value.ToString("MMM d, yyyy h:mm tt", inv)</div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="badge text-bg-success">Not restricted</span>
+                                        }
+                                    </td>
+                                </tr>
+                                <tr><th>Reservations</th><td>@d.ReservationCount</td></tr>
+                                <tr><th>Delete</th><td>@(d.CanDelete ? "Allowed (no reservations)" : "Not allowed (has reservations)")</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-muted small mt-2 mb-0">Restrictions are lifted on the Restrictions page.</p>
+                    </section>
+                </div>
+            </div>
+
+            <div class="qcu-form-foot qcu-student-foot">
+                <a class="btn btn-outline-secondary" href="@closeUrl">Close</a>
+
+                @if (d.CanDelete)
+                {
+                    <form method="post" action="@Url.Action("DeleteStudent", new { id = d.StudentID })" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="q" value="@Model.Search" />
+                        <input type="hidden" name="page" value="@Model.Page" />
+                        <input type="hidden" name="sort" value="@Model.Sort" />
+                        <input type="hidden" name="dir" value="@Model.Dir" />
+                        <button type="submit" class="btn btn-outline-danger"
+                                onclick="return qcuConfirm(this, { tone: 'danger', title: 'Delete this student?', message: 'The account is removed permanently. This cannot be undone.', confirmText: 'Delete' });">Delete</button>
+                    </form>
+                }
+
+                <form method="post" action="@Url.Action("ResetStudentPassword", new { id = d.StudentID })" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="q" value="@Model.Search" />
+                    <input type="hidden" name="page" value="@Model.Page" />
+                    <input type="hidden" name="sort" value="@Model.Sort" />
+                    <input type="hidden" name="dir" value="@Model.Dir" />
+                    <button type="submit" class="btn btn-outline-warning"
+                            onclick="return qcuConfirm(this, { tone: 'warning', title: 'Reset this password?', message: 'A new temporary password will be generated and shown on this page. The student uses it to sign in.', confirmText: 'Reset password' });">Reset Password</button>
+                </form>
+
+                <a class="btn btn-primary" href="@Url.Action("Students", new { edit = d.StudentID, q = qParam, sort = sortParam, dir = dirParam, page = pageParam })">Edit</a>
+            </div>
+        </div>
+    </div>
+}
