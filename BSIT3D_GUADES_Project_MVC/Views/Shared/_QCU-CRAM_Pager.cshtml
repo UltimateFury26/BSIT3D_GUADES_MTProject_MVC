@@ -11,11 +11,10 @@
        Renders nothing when there is only one page, so a list view never
        shows a lonely "1".
 
-       Markup matches the Web Forms GridView numeric pager
-       (PagerStyle CssClass="qcu-pager", PageButtonCount = 10): a soft bar
-       with a centred row of numbered buttons and "..." jumps to the
-       neighbouring block. The same markup is written inline in
-       MyReservations / Notifications, so every list looks the same.
+       Compact pager: [<] 1 2 3 4 5 ... last [>]. Pages slide along with the
+       current page so every page stays reachable, and the previous / next
+       arrow switches off at the first / last page. MyReservations,
+       Notifications, Records and Students all use this one partial.
        ===================================================================== */
 
     if (Model == null || !Model.HasPages)
@@ -26,35 +25,63 @@
     var total = Model.TotalPages;
     var current = Model.Page < 1 ? 1 : (Model.Page > total ? total : Model.Page);
 
-    const int blockSize = 10;
-    var first = ((current - 1) / blockSize) * blockSize + 1;
-    var last = Math.Min(first + blockSize - 1, total);
+    // Up to 7 pages: show them all. More than that: a window of 5 numbers that
+    // starts at 1 and slides with the current page, then "..." and the last page.
+    var winStart = 1;
+    var winEnd = total;
+    if (total > 7)
+    {
+        winStart = current <= 3 ? 1 : Math.Min(current - 2, total - 4);
+        winEnd = winStart + 4;
+    }
 }
 
-<div class="qcu-pager qcu-pager-block">
-    <table>
-        <tbody>
-            <tr>
-                @if (first > 1)
-                {
-                    <td><a href="@Model.UrlFor(first - 1)">...</a></td>
-                }
-                @for (var p = first; p <= last; p++)
-                {
-                    if (p == current)
-                    {
-                        <td><span>@p</span></td>
-                    }
-                    else
-                    {
-                        <td><a href="@Model.UrlFor(p)">@p</a></td>
-                    }
-                }
-                @if (last < total)
-                {
-                    <td><a href="@Model.UrlFor(last + 1)">...</a></td>
-                }
-            </tr>
-        </tbody>
-    </table>
-</div>
+<nav class="qcu-pagenav" aria-label="Pagination">
+    @if (current > 1)
+    {
+        <a class="pg-arrow" href="@Model.UrlFor(current - 1)" aria-label="Previous page" title="Previous page">&lsaquo;</a>
+    }
+    else
+    {
+        <span class="pg-arrow is-disabled" aria-disabled="true" aria-label="Previous page">&lsaquo;</span>
+    }
+
+    @if (winStart > 1)
+    {
+        <a href="@Model.UrlFor(1)">1</a>
+        if (winStart > 2)
+        {
+            <span class="pg-dots" aria-hidden="true">&hellip;</span>
+        }
+    }
+
+    @for (var p = winStart; p <= winEnd; p++)
+    {
+        if (p == current)
+        {
+            <span class="pg-current" aria-current="page">@p</span>
+        }
+        else
+        {
+            <a href="@Model.UrlFor(p)">@p</a>
+        }
+    }
+
+    @if (winEnd < total)
+    {
+        if (winEnd < total - 1)
+        {
+            <span class="pg-dots" aria-hidden="true">&hellip;</span>
+        }
+        <a href="@Model.UrlFor(total)">@total</a>
+    }
+
+    @if (current < total)
+    {
+        <a class="pg-arrow" href="@Model.UrlFor(current + 1)" aria-label="Next page" title="Next page">&rsaquo;</a>
+    }
+    else
+    {
+        <span class="pg-arrow is-disabled" aria-disabled="true" aria-label="Next page">&rsaquo;</span>
+    }
+</nav>

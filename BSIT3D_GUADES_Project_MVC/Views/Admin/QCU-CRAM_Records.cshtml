@@ -143,12 +143,23 @@
     <div class="alert alert-danger">@Model.FilterError</div>
 }
 
-<p class="text-muted">
+<p class="text-muted qcu-records-count">
     @if (string.IsNullOrEmpty(Model.FilterError))
     {
-        @(f.HasFilters
-              ? Model.TotalRows + " reservation(s) match the filters."
-              : Model.TotalRows + " reservation(s) in total.")
+        if (Model.Rows.Count == 0)
+        {
+            @(f.HasFilters
+                  ? Model.TotalRows + " reservation(s) match the filters."
+                  : Model.TotalRows + " reservation(s) in total.")
+        }
+        else
+        {
+            int firstShown = (Model.Pager.Page - 1) * Model.Pager.PageSize + 1;
+            int lastShown = firstShown + Model.Rows.Count - 1;
+            <text>Showing <strong>@firstShown&ndash;@lastShown</strong> of <strong>@Model.TotalRows</strong>
+            reservation(s)@(f.HasFilters ? " matching the filters" : "")
+            &middot; Page @Model.Pager.Page of @Model.Pager.TotalPages</text>
+        }
     }
 </p>
 
@@ -160,10 +171,7 @@
                 <th><a href="@sortUrl("ReservationDate")">Date@(arrow("ReservationDate"))</a></th>
                 <th><a href="@sortUrl("StartTime")">Time@(arrow("StartTime"))</a></th>
                 <th><a href="@sortUrl("RoomName")">Room@(arrow("RoomName"))</a></th>
-                <th>ID / Student No.</th>
                 <th><a href="@sortUrl("Requester")">Requester@(arrow("Requester"))</a></th>
-                <th><a href="@sortUrl("Program")">Program@(arrow("Program"))</a></th>
-                <th><a href="@sortUrl("NumberOfMembers")">Members@(arrow("NumberOfMembers"))</a></th>
                 <th><a href="@sortUrl("Status")">Status@(arrow("Status"))</a></th>
                 <th>Actions</th>
             </tr>
@@ -172,7 +180,7 @@
             @if (Model.Rows.Count == 0)
             {
                 <tr>
-                    <td colspan="10" class="text-muted">No reservations match these filters.</td>
+                    <td colspan="7" class="text-muted">No reservations match these filters.</td>
                 </tr>
             }
             else
@@ -184,16 +192,15 @@
                         <td>@row.ReservationDate.ToString("ddd, MMM d, yyyy", inv)</td>
                         <td>@row.SlotLabel</td>
                         <td>@row.RoomName</td>
-                        <td>@row.StudentNumber</td>
                         <td>@row.Requester</td>
-                        <td>@row.Program</td>
-                        <td>@row.NumberOfMembers</td>
                         <td><span class="badge @row.StatusCss">@(row.Status == "CheckedIn" ? "Checked In" : row.Status)</span></td>
-                        <td>
-                            <a class="btn btn-sm btn-outline-primary me-2" href="@detailUrl(row.ReservationID)">Details</a>
-                            <a class="btn btn-sm btn-outline-secondary" data-qcu-load="1"
-                               data-qcu-load-title="Reservation #@row.ReservationID"
-                               href="@Url.Action("PrintBooking", "Reports", new { id = row.ReservationID })">Print</a>
+                        <td class="qcu-rec-actions-cell">
+                            <div class="qcu-rec-actions">
+                                <a class="btn btn-sm btn-outline-primary" href="@detailUrl(row.ReservationID)">Details</a>
+                                <a class="btn btn-sm btn-outline-secondary" data-qcu-load="1"
+                                   data-qcu-load-title="Reservation #@row.ReservationID"
+                                   href="@Url.Action("PrintBooking", "Reports", new { id = row.ReservationID })">Print</a>
+                            </div>
                         </td>
                     </tr>
                 }
@@ -210,7 +217,7 @@
 @if (Model.Detail != null)
 {
     <div class="qcu-form-overlay is-open">
-        <div class="qcu-form-modal qcu-form-modal-lg" role="dialog" aria-modal="true"
+        <div class="qcu-form-modal qcu-form-modal-lg qcu-detail-modal" role="dialog" aria-modal="true"
              aria-labelledby="detailModalTitle" tabindex="-1">
 
             <div class="qcu-form-head">

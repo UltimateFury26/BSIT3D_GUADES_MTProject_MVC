@@ -111,41 +111,10 @@
 
                 @if (pager != null && pager.HasPages)
                 {
-                    @* GridView numeric pager: PageButtonCount = 10, "..." jumps to the neighbouring block *@
-                    int total = pager.TotalPages;
-                    int current = pager.Page < 1 ? 1 : (pager.Page > total ? total : pager.Page);
-                    int blockSize = 10;
-                    int first = ((current - 1) / blockSize) * blockSize + 1;
-                    int last = Math.Min(first + blockSize - 1, total);
-
-                    <tr class="qcu-pager" align="center">
-                        <td colspan="@colCount">
-                            <table>
-                                <tbody>
-                                    <tr>
-                                        @if (first > 1)
-                                        {
-                                            <td><a href="@pager.UrlFor(first - 1)">...</a></td>
-                                        }
-                                        @for (int p = first; p <= last; p++)
-                                        {
-                                            if (p == current)
-                                            {
-                                                <td><span>@p</span></td>
-                                            }
-                                            else
-                                            {
-                                                <td><a href="@pager.UrlFor(p)">@p</a></td>
-                                            }
-                                        }
-                                        @if (last < total)
-                                        {
-                                            <td><a href="@pager.UrlFor(last + 1)">...</a></td>
-                                        }
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </td>
+                @if (pager != null && pager.HasPages)
+                {
+                    <tr>
+                        <td colspan="@colCount" class="qcu-pagenav-cell">@Html.Partial("_QCU-CRAM_Pager", pager)</td>
                     </tr>
                 }
             </tbody>

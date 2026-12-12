@@ -533,9 +533,8 @@ input, select, textarea {
 /* =====================================================
    Login / Register / Change Password
    ===================================================== */
-/* The 40px top/bottom gap comes only from .body-content:has(.qcu-auth), same
-   as the Web Forms page. .qcu-auth adds no margin of its own, otherwise the
-   gap doubles to 80px. */
+/* :has() keeps the auth card centred in modern browsers; the plain .qcu-auth
+   margin below is the fallback for browsers/minifiers without :has(). */
 .body-content:has(.qcu-auth) {
     background: transparent;
     padding: 0;
@@ -3514,6 +3513,18 @@ input[type="date"][readonly] {
 .qcu-badge.is-warn       { background: #ffc107; color: #000; }
 .qcu-badge.is-bad        { background: #dc3545; color: #fff; }
 
+/* Records + reservation detail emit <span class="badge is-*">. The .is-* colours
+   above only matched .qcu-badge, so those pills were white text on no background.
+   Same solid Bootstrap colours as the original, on the plain .badge too. */
+.badge.is-pending    { background-color: #ffc107 !important; color: #000 !important; }
+.badge.is-approved   { background-color: #198754 !important; color: #fff !important; }
+.badge.is-reassigned { background-color: #0dcaf0 !important; color: #000 !important; }
+.badge.is-checkedin  { background-color: #0d6efd !important; color: #fff !important; }
+.badge.is-completed  { background-color: #146c43 !important; color: #fff !important; }
+.badge.is-declined   { background-color: #dc3545 !important; color: #fff !important; }
+.badge.is-cancelled  { background-color: #6c757d !important; color: #fff !important; }
+.badge.is-forfeited  { background-color: #dc3545 !important; color: #fff !important; }
+
 /* =====================================================================
    R09 - Analytics page: restore the Web Forms look
    ---------------------------------------------------------------------
@@ -3792,5 +3803,238 @@ input[type="date"][readonly] {
         padding-left: .05rem !important;
         padding-right: .05rem !important;
         font-size: .8rem;
+    }
+}
+
+
+/* =====================================================================
+   Themed scrollbars (whole system)
+   Blue thumb on a soft track, darker blue on hover, orange while dragged.
+   Chrome / Edge / Safari use the ::-webkit-scrollbar rules; Firefox falls
+   back to scrollbar-color. (Chrome ignores the webkit rules if
+   scrollbar-color is set, so Firefox's rule sits behind @supports.)
+   ===================================================================== */
+*::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+}
+
+*::-webkit-scrollbar-track {
+    background: #e4ebf3;
+    border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: var(--qcu-blue-mid, #3d6fa5);
+    border: 3px solid #e4ebf3;
+    border-radius: 999px;
+}
+
+    *::-webkit-scrollbar-thumb:hover {
+        background: var(--qcu-blue, #00509e);
+    }
+
+    *::-webkit-scrollbar-thumb:active {
+        background: var(--qcu-orange, #f26a0f);
+    }
+
+*::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: #3d6fa5 #e4ebf3;
+    }
+}
+
+/* =====================================================================
+   Compact pager:  [<] 1 2 3 4 5 ... last [>]   (_QCU-CRAM_Pager partial)
+   ===================================================================== */
+.qcu-pagenav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: var(--qcu-card-soft);
+    border-radius: 8px;
+    padding: .8rem;
+    margin-top: 12px;
+}
+
+    .qcu-pagenav a,
+    .qcu-pagenav span {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 .6rem;
+        font-weight: 600;
+        text-decoration: none;
+        border: 1px solid #cfd8e3;
+        border-radius: 6px;
+        background: #fff;
+        color: var(--qcu-blue);
+    }
+
+    .qcu-pagenav a:hover {
+        background: var(--qcu-orange);
+        border-color: var(--qcu-orange);
+        color: #fff;
+    }
+
+    .qcu-pagenav .pg-current {
+        background: var(--qcu-blue);
+        border-color: var(--qcu-blue);
+        color: #fff;
+    }
+
+    .qcu-pagenav .pg-dots {
+        min-width: 0;
+        padding: 0 .2rem;
+        border: 0;
+        background: transparent;
+        color: var(--qcu-muted);
+    }
+
+    .qcu-pagenav .pg-arrow {
+        font-size: 1.35rem;
+        line-height: 1;
+    }
+
+    /* First / last page: the arrow is switched off. */
+    .qcu-pagenav .pg-arrow.is-disabled {
+        background: transparent;
+        border-color: #dfe6ee;
+        color: #b4bfcc;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+
+/* Inside a table row (MyReservations, Notifications) the bar is the cell. */
+td.qcu-pagenav-cell {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+    td.qcu-pagenav-cell .qcu-pagenav {
+        margin-top: 0;
+        border-radius: 0;
+    }
+
+
+/* =====================================================================
+   Records table: 7 slim columns (# / Date / Time / Room / Requester /
+   Status / Actions) so it fits without a sideways scrollbar. Everything
+   else lives in the Details pop-up.
+   ===================================================================== */
+.qcu-records-table > thead > tr > th {
+    white-space: nowrap;
+    vertical-align: middle;
+    text-align: left;
+}
+
+.qcu-records-table > thead th a {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+/* # and Status are centred in the heading and in the cells. */
+.qcu-records-table > thead > tr > th:nth-child(1),
+.qcu-records-table > thead > tr > th:nth-child(6),
+.qcu-records-table > tbody > tr > td:nth-child(1),
+.qcu-records-table > tbody > tr > td:nth-child(6) {
+    text-align: center;
+}
+
+.qcu-records-table > tbody > tr > td[colspan] {
+    text-align: left;
+}
+
+/* Details + Print side by side. */
+.qcu-rec-actions-cell {
+    white-space: nowrap;
+}
+
+.qcu-rec-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+}
+
+    .qcu-rec-actions .btn {
+        margin: 0;
+        min-width: 72px;
+    }
+
+.qcu-records-count strong {
+    color: var(--qcu-ink, #1f2328);
+}
+
+/* =====================================================================
+   Details pop-up (Records): wider, two columns, system styling
+   ===================================================================== */
+.qcu-form-modal.qcu-detail-modal {
+    max-width: 980px;
+}
+
+.qcu-detail-modal .qcu-form-body {
+    padding: 10px 26px 8px;
+}
+
+.qcu-detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+    .qcu-detail-grid > section {
+        min-width: 0;
+    }
+
+.qcu-detail-modal .qcu-subhead {
+    margin-top: .25rem;
+    margin-bottom: .6rem;
+    font-size: 1.05rem;
+}
+
+.qcu-detail-table,
+.qcu-detail-members,
+.qcu-detail-modal .table {
+    width: 100%;
+}
+
+.qcu-detail-table th {
+    width: 36%;
+    white-space: nowrap;
+    background: var(--qcu-card-soft);
+    color: var(--qcu-blue-dark);
+    font-weight: 600;
+}
+
+.qcu-detail-table td {
+    overflow-wrap: anywhere;
+}
+
+.qcu-detail-members td:first-child,
+.qcu-detail-members th:first-child {
+    width: 64px;
+    text-align: center;
+}
+
+@media (max-width: 767px) {
+    .qcu-detail-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .qcu-detail-table th {
+        width: 42%;
     }
 }
