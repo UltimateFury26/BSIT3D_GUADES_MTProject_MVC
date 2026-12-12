@@ -180,6 +180,7 @@
     <Compile Include="Controllers\Admin\AdminDashboardController.cs" />
     <Compile Include="Controllers\Student\StudentDashboardController.cs" />
     <Compile Include="QCU-CRAM_Security\QCUCRAM_Constants.cs" />
+    <Compile Include="QCU-CRAM_Security\QCUCRAM_NoCacheAttribute.cs" />
     <Compile Include="QCU-CRAM_Security\QCUCRAM_Notices.cs" />
     <Compile Include="QCU-CRAM_Security\QCUCRAM_Session.cs" />
     <Compile Include="QCU-CRAM_Security\QCUCRAM_RequireLoginAttribute.cs" />
@@ -330,12 +331,6 @@
     <None Include="packages.config" />
     <None Include="QCU-CRAM_Docs\QCU-CRAM_Phase-01_Notes.md" />
     <None Include="QCU-CRAM_Docs\QCU-CRAM_Phase-02_Notes.md" />
-    <None Include="QCU-CRAM_Sql\QCU-CRAM_README_Sql.md" />
-    <None Include="QCU-CRAM_Sql\QCU-CRAM_Schema.sql" />
-    <None Include="QCU-CRAM_Sql\QCU-CRAM_Seed.sql" />
-    <None Include="QCU-CRAM_Sql\QCU-CRAM_TestChecks.sql" />
-    <None Include="QCU-CRAM_Sql\QCU-CRAM_CopyFromOldDb.sql" />
-    <None Include="QCU-CRAM_Sql\QCU-CRAM_Analytics.sql" />
   </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>

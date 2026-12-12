@@ -15,7 +15,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Migrations
 
         protected override void Seed(QCUCRAMContext context)
         {
-            // Intentionally empty. Data is seeded by QCU-CRAM_Seed.sql
+            // Intentionally empty. Data is seeded by QCU-CRAM_Script.sql
             // and QCUCRAM_AdminUserRepository.EnsureDefaultAdmin().
         }
     }

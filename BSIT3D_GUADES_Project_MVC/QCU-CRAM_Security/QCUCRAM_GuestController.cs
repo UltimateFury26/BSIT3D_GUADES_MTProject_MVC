@@ -9,8 +9,9 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Security
     ///   * a signed-in user who opens /login or /register with no ?msg= is sent to the
     ///     dashboard for their role (the original redirected to Default.aspx, which then
     ///     chose the dashboard);
-    ///   * a signed-in user who arrives WITH a ?msg= stays on the page so the message can be
-    ///     read (that is how ?msg=role explains a wrong-account-type redirect);
+    ///   * a signed-in user is ALWAYS sent to their dashboard, even with a ?msg= (so Back to
+    ///     /login?msg=loggedout after signing in again cannot show the form); the message travels
+    ///     with the redirect and is shown on the dashboard;
     ///   * an admin who opens /login is sent to the admin dashboard, never the student one.
     /// </summary>
     public abstract class QCUCRAM_GuestController : QCUCRAM_BaseController
@@ -37,10 +38,18 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Security
                 return;
             }
 
-            string code = filterContext.HttpContext.Request.QueryString[QCUCRAM_Constants.QueryKeys.Message];
-            if (!string.IsNullOrWhiteSpace(code)) { return; }
+            string home = QCUCRAM_Session.HomeFor(QCUCRAM_Session.Role);
 
-            filterContext.Result = new RedirectResult(QCUCRAM_Session.HomeFor(QCUCRAM_Session.Role));
+            // Keep a ?msg= (for example "role" after a wrong-account-type redirect) so the dashboard shows it.
+            // Only a known code is passed on, never arbitrary text from the address bar.
+            string code = filterContext.HttpContext.Request.QueryString[QCUCRAM_Constants.QueryKeys.Message];
+            if (QCUCRAM_Notices.TextFor(code) != null)
+            {
+                home += (home.IndexOf('?') >= 0 ? "&" : "?") + QCUCRAM_Constants.QueryKeys.Message + "="
+                        + Uri.EscapeDataString(code.Trim().ToLowerInvariant());
+            }
+
+            filterContext.Result = new RedirectResult(home);
         }
     }
 }

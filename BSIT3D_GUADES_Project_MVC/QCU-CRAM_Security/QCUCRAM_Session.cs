@@ -72,6 +72,10 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Security
                 // A cookie that cannot be written must never break a sign-out.
             }
 
+            // Also tell the browser to drop anything it cached for this site, so Back cannot show old pages.
+            try { http.Response.AppendHeader("Clear-Site-Data", "\"cache\""); }
+            catch (Exception) { }
+
             http.User = new GenericPrincipal(new GenericIdentity(string.Empty), new string[0]);
         }
 

@@ -20,6 +20,9 @@ namespace BSIT3D_GUADES_Project_MVC
             // Phase 04: turns ?msg=... and TempData flash messages into
             // ViewBag.QCUCRAM_NoticeText / QCUCRAM_NoticeKind for the layout.
             filters.Add(new QCUCRAM_NoticeFilter());
+
+            // No page is ever stored by the browser, so Back cannot show a page from before log in / log out.
+            filters.Add(new QCUCRAM_NoCacheAttribute());
         }
     }
 }

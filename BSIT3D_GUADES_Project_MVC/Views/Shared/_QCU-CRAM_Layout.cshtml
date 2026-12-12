@@ -85,6 +85,11 @@
         @Styles.Render("~/Content/QCU-CRAM_css")
     }
     @RenderSection("head", required: false)
+    <script>
+        // Back/Forward must never show a page from before log in or log out: if the browser restores this
+        // page from its back-forward cache, fetch it again so the server decides what the visitor may see.
+        window.addEventListener("pageshow", function (e) { if (e.persisted) { window.location.reload(); } });
+    </script>
 </head>
 <body class="qcu-app">
     <div class="qcu-app-shell">
