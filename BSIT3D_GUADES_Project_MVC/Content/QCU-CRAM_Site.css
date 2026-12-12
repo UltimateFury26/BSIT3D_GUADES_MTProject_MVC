@@ -4201,3 +4201,77 @@ td.qcu-pagenav-cell {
         min-width: 760px;
     }
 }
+
+
+/* =====================================================================
+   Check-In tables: fixed column widths so both tables line up and the
+   headings sit on the same baseline as the cells.
+   ===================================================================== */
+.qcu-checkin-table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+.qcu-checkin-table > thead > tr > th {
+    white-space: nowrap;
+    vertical-align: middle;
+    text-align: left;
+}
+
+.qcu-checkin-table > tbody > tr > td {
+    vertical-align: middle;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.qcu-checkin-table .qcu-actions-cell {
+    min-width: 0;
+}
+
+.qcu-checkin-table .qcu-actions {
+    justify-content: center;
+}
+
+/* Waiting: # | Time / Room | Requester | Members | State | Action */
+.qcu-checkin-waiting > thead > tr > th:nth-child(1) { width: 6%; }
+.qcu-checkin-waiting > thead > tr > th:nth-child(2) { width: 17%; }
+.qcu-checkin-waiting > thead > tr > th:nth-child(3) { width: 28%; }
+.qcu-checkin-waiting > thead > tr > th:nth-child(4) { width: 13%; }
+.qcu-checkin-waiting > thead > tr > th:nth-child(5) { width: 20%; }
+.qcu-checkin-waiting > thead > tr > th:nth-child(6) { width: 16%; }
+
+/* Checked in: # | Time / Room | Requester | Checked in at - widths add up to 100% so no empty gap */
+.qcu-checkin-done > thead > tr > th:nth-child(1) { width: 8%; }
+.qcu-checkin-done > thead > tr > th:nth-child(2) { width: 27%; }
+.qcu-checkin-done > thead > tr > th:nth-child(3) { width: 40%; }
+.qcu-checkin-done > thead > tr > th:nth-child(4) { width: 25%; }
+
+/* # and Action centred under their headings */
+.qcu-checkin-table > thead > tr > th:first-child,
+.qcu-checkin-table > tbody > tr > td:first-child,
+.qcu-checkin-waiting > thead > tr > th:last-child,
+.qcu-checkin-waiting > tbody > tr > td:last-child {
+    text-align: center;
+}
+
+/* Time ranges stay on one line */
+.qcu-checkin-table > tbody > tr > td:nth-child(2) strong {
+    white-space: nowrap;
+}
+
+/* The search box is wide enough to show its placeholder */
+#txtSearch {
+    min-width: 340px;
+}
+
+@media (max-width: 991px) {
+    .qcu-checkin-table {
+        table-layout: auto;
+        min-width: 720px;
+    }
+
+    #txtSearch {
+        min-width: 0;
+        width: 100%;
+    }
+}

@@ -56,7 +56,7 @@
 
 <h5 class="qcu-subhead">Today's bookings waiting for check-in</h5>
 <div class="table-responsive">
-    <table class="table table-bordered table-striped align-middle qcu-admin-table">
+    <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-checkin-table qcu-checkin-waiting">
         @if (Model.Waiting.Count > 0)
         {
             <thead>
@@ -113,7 +113,7 @@
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@row.ReservationID" />
                                     <input type="hidden" name="q" value="@Model.Search" />
-                                    <button type="submit" class="btn btn-sm btn-success"
+                                    <button type="submit" class="btn btn-sm btn-success qcu-approve"
                                             onclick="return qcuConfirm(this, { tone: 'success', title: 'Confirm check-in?', message: 'Verify the physical QCID of all members before you continue. The check-in time is recorded.', confirmText: 'Confirm check-in', requireCheck: 'I have verified the physical QCID of every member.' });">
                                         Confirm Check-In
                                     </button>
@@ -141,7 +141,7 @@
 else
 {
 <div class="table-responsive">
-    <table class="table table-bordered table-striped align-middle qcu-admin-table">
+    <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-checkin-table qcu-checkin-done">
         <thead>
             <tr>
                 <th>#</th>
