@@ -4372,3 +4372,84 @@ td.qcu-pagenav-cell {
     text-align: left;
     white-space: normal;
 }
+
+
+/* =====================================================================
+   Rooms, Time Slots and Settings tables: fixed column widths that add up
+   to 100%, headings on the cells' baseline, short columns and Actions
+   centred in the heading and in the rows (same setup as the other tables).
+   ===================================================================== */
+.qcu-fixed-table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+.qcu-fixed-table > thead > tr > th {
+    white-space: nowrap;
+    vertical-align: middle;
+    text-align: left;
+}
+
+.qcu-fixed-table > tbody > tr > td {
+    vertical-align: middle;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.qcu-fixed-table > tbody > tr > td[colspan] {
+    text-align: left;
+}
+
+.qcu-fixed-table .qcu-actions-cell {
+    min-width: 0;
+}
+
+.qcu-fixed-table .qcu-actions {
+    justify-content: center;
+}
+
+/* Rooms: ID | Room Name | Min Capacity | Max Capacity | Status | Reservations | Actions */
+.qcu-rooms-table > thead > tr > th:nth-child(1) { width: 7%; }
+.qcu-rooms-table > thead > tr > th:nth-child(2) { width: 22%; }
+.qcu-rooms-table > thead > tr > th:nth-child(3) { width: 14%; }
+.qcu-rooms-table > thead > tr > th:nth-child(4) { width: 14%; }
+.qcu-rooms-table > thead > tr > th:nth-child(5) { width: 12%; }
+.qcu-rooms-table > thead > tr > th:nth-child(6) { width: 14%; }
+.qcu-rooms-table > thead > tr > th:nth-child(7) { width: 17%; }
+
+.qcu-rooms-table > thead > tr > th:not(:nth-child(2)),
+.qcu-rooms-table > tbody > tr > td:not(:nth-child(2)) {
+    text-align: center;
+}
+
+/* Time Slots: ID | Time Slot | Status | Reservations | Actions */
+.qcu-slots-table > thead > tr > th:nth-child(1) { width: 8%; }
+.qcu-slots-table > thead > tr > th:nth-child(2) { width: 36%; }
+.qcu-slots-table > thead > tr > th:nth-child(3) { width: 16%; }
+.qcu-slots-table > thead > tr > th:nth-child(4) { width: 20%; }
+.qcu-slots-table > thead > tr > th:nth-child(5) { width: 20%; }
+
+.qcu-slots-table > thead > tr > th:not(:nth-child(2)),
+.qcu-slots-table > tbody > tr > td:not(:nth-child(2)) {
+    text-align: center;
+}
+
+.qcu-slots-table > tbody > tr > td:nth-child(2) {
+    white-space: nowrap;
+}
+
+/* Settings: Setting | Value | Description */
+.qcu-settings-table > thead > tr > th:nth-child(1) { width: 28%; }
+.qcu-settings-table > thead > tr > th:nth-child(2) { width: 20%; }
+.qcu-settings-table > thead > tr > th:nth-child(3) { width: 52%; }
+
+.qcu-settings-table input.form-control {
+    max-width: 100%;
+}
+
+@media (max-width: 991px) {
+    .qcu-fixed-table {
+        table-layout: auto;
+        min-width: 640px;
+    }
+}
