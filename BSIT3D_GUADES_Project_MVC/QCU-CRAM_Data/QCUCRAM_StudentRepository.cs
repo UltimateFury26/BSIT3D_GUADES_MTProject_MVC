@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data.Entity;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -33,6 +34,12 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         /// would only come back to the pool on finalisation - a slow leak under load.
         /// DbContext.Dispose is idempotent, so disposing an injected db twice is safe.
         /// </summary>
+        // Tracked row, for updates.
+        private QCUCRAM_Student Find(int studentId)
+        {
+            return _db.Context.Students.FirstOrDefault(s => s.StudentID == studentId);
+        }
+
         public void Dispose()
         {
             if (_db != null) { _db.Dispose(); }
@@ -86,14 +93,12 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
             if (enforcePasswordPolicy && QCUCRAM_PasswordHash.GetStrengthMessage(password) != null) { return result; }
 
             // ---- friendly duplicate checks ----
-            if (_db.Any("SELECT COUNT(*) AS Total FROM Students WHERE StudentNumber = @n",
-                        QCUCRAM_Db.P("@n", number)))
+            if (_db.Context.Students.Any(s => s.StudentNumber == number))
             {
                 result.ResultCode = 1;
                 return result;
             }
-            if (_db.Any("SELECT COUNT(*) AS Total FROM Students WHERE Email = @e",
-                        QCUCRAM_Db.P("@e", mail)))
+            if (_db.Context.Students.Any(s => s.Email == mail))
             {
                 result.ResultCode = 2;
                 return result;
@@ -102,22 +107,18 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
             try
             {
                 // NoShowCount / IsRestricted / CreatedAt use their column defaults.
-                QCUCRAM_NewIdResult inserted = _db.QuerySingle<QCUCRAM_NewIdResult>(
-                    @"INSERT INTO Students
-                          (StudentNumber, LastName, FirstName, MI, Email, Program, RequesterType, PasswordHash)
-                      OUTPUT INSERTED.StudentID AS NewId
-                      VALUES (@n, @last, @first, @mi, @e, @prog, @type, @hash)",
-                    QCUCRAM_Db.P("@n", number),
-                    QCUCRAM_Db.P("@last", last),
-                    QCUCRAM_Db.P("@first", first),
-                    QCUCRAM_Db.P("@mi", middle.Length == 0 ? null : middle),
-                    QCUCRAM_Db.P("@e", mail),
-                    QCUCRAM_Db.P("@prog", program),
-                    QCUCRAM_Db.P("@type", requesterType),
-                    QCUCRAM_Db.P("@hash", QCUCRAM_PasswordHash.Hash(password)));
+                var student = new QCUCRAM_Student
+                {
+                    StudentNumber = number, LastName = last, FirstName = first,
+                    MI = middle.Length == 0 ? null : middle, Email = mail, Program = program,
+                    RequesterType = requesterType, PasswordHash = QCUCRAM_PasswordHash.Hash(password),
+                    CreatedAt = DateTime.Now   // same value the column's GETDATE() default gave
+                };
+                _db.Context.Students.Add(student);
+                _db.Save();
 
                 result.ResultCode = 0;
-                result.StudentId = inserted.NewId;
+                result.StudentId = student.StudentID;
                 return result;
             }
             catch (SqlException ex)
@@ -125,9 +126,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
                 // 2601 / 2627 = unique index hit by a simultaneous registration
                 if (ex.Number == 2601 || ex.Number == 2627)
                 {
-                    bool numberTaken = _db.Any(
-                        "SELECT COUNT(*) AS Total FROM Students WHERE StudentNumber = @n",
-                        QCUCRAM_Db.P("@n", number));
+                    bool numberTaken = _db.Context.Students.Any(s => s.StudentNumber == number);
                     result.ResultCode = numberTaken ? 1 : 2;
                     return result;
                 }
@@ -176,11 +175,13 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
 
                 if (lifted > 0)
                 {
-                    _db.Execute(
-                        "INSERT INTO Notifications (StudentID, ReservationID, Message, CreatedAt) VALUES (@id, NULL, @m, @now)",
-                        QCUCRAM_Db.P("@id", row.StudentID),
-                        QCUCRAM_Db.P("@m", "Your booking restriction has ended. You can reserve rooms again."),
-                        QCUCRAM_Db.P("@now", QCUCRAM_Clock.Now));
+                    _db.Context.Notifications.Add(new QCUCRAM_Notification
+                    {
+                        StudentID = row.StudentID,
+                        Message = "Your booking restriction has ended. You can reserve rooms again.",
+                        CreatedAt = QCUCRAM_Clock.Now
+                    });
+                    _db.Save();
                 }
             }
             catch { /* never block a login because the auto-lift failed; the sweep retries */ }
@@ -232,31 +233,21 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         //  Reads
         // =================================================================
 
-        private const string SelectStudent =
-            @"SELECT StudentID, StudentNumber, LastName, FirstName, MI, Email, Program,
-                     RequesterType, PasswordHash, NoShowCount, IsRestricted,
-                     RestrictionLiftDate, CreatedAt
-                FROM Students";
-
         public QCUCRAM_Student GetById(int studentId)
         {
-            return _db.QueryFirstOrDefault<QCUCRAM_Student>(
-                SelectStudent + " WHERE StudentID = @id",
-                QCUCRAM_Db.P("@id", studentId));
+            return _db.Context.Students.AsNoTracking().FirstOrDefault(s => s.StudentID == studentId);
         }
 
         public QCUCRAM_Student GetByStudentNumber(string studentNumber)
         {
-            return _db.QueryFirstOrDefault<QCUCRAM_Student>(
-                SelectStudent + " WHERE StudentNumber = @n",
-                QCUCRAM_Db.P("@n", (studentNumber ?? "").Trim()));
+            string number = (studentNumber ?? "").Trim();
+            return _db.Context.Students.AsNoTracking().FirstOrDefault(s => s.StudentNumber == number);
         }
 
         public QCUCRAM_Student GetByEmail(string email)
         {
-            return _db.QueryFirstOrDefault<QCUCRAM_Student>(
-                SelectStudent + " WHERE Email = @e",
-                QCUCRAM_Db.P("@e", (email ?? "").Trim()));
+            string mail = (email ?? "").Trim();
+            return _db.Context.Students.AsNoTracking().FirstOrDefault(s => s.Email == mail);
         }
 
         /// <summary>
@@ -265,49 +256,44 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         public List<QCUCRAM_Student> Search(string search = null, string requesterType = null,
                                             bool? restricted = null)
         {
-            string sql = SelectStudent + " WHERE 1 = 1";
-            List<SqlParameter> p = new List<SqlParameter>();
+            var query = _db.Context.Students.AsNoTracking().AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                sql += @" AND (StudentNumber LIKE @q OR LastName LIKE @q
-                          OR FirstName LIKE @q OR Email LIKE @q)";
-                p.Add(QCUCRAM_Db.P("@q", "%" + search.Trim() + "%"));
+                string term = search.Trim();
+                query = query.Where(s => s.StudentNumber.Contains(term) || s.LastName.Contains(term)
+                                      || s.FirstName.Contains(term) || s.Email.Contains(term));
             }
             if (!string.IsNullOrWhiteSpace(requesterType))
             {
-                sql += " AND RequesterType = @type";
-                p.Add(QCUCRAM_Db.P("@type", requesterType.Trim()));
+                string type = requesterType.Trim();
+                query = query.Where(s => s.RequesterType == type);
             }
             if (restricted.HasValue)
             {
-                sql += " AND IsRestricted = @r";
-                p.Add(QCUCRAM_Db.P("@r", restricted.Value));
+                bool flag = restricted.Value;
+                query = query.Where(s => s.IsRestricted == flag);
             }
-
-            sql += " ORDER BY LastName, FirstName";
-            return _db.Query<QCUCRAM_Student>(sql, p.ToArray());
+            return query.OrderBy(s => s.LastName).ThenBy(s => s.FirstName).ToList();
         }
 
         /// <summary>Requesters whose restriction has expired but who are still flagged.</summary>
         public List<QCUCRAM_Student> GetExpiredRestrictions(DateTime now)
         {
-            return _db.Query<QCUCRAM_Student>(
-                SelectStudent + @" WHERE IsRestricted = 1
-                     AND RestrictionLiftDate IS NOT NULL
-                     AND RestrictionLiftDate <= @now
-                   ORDER BY RestrictionLiftDate",
-                QCUCRAM_Db.P("@now", now));
+            return _db.Context.Students.AsNoTracking()
+                .Where(s => s.IsRestricted && s.RestrictionLiftDate != null && s.RestrictionLiftDate <= now)
+                .OrderBy(s => s.RestrictionLiftDate)
+                .ToList();
         }
 
         public int CountAll()
         {
-            return _db.Count("SELECT COUNT(*) AS Total FROM Students");
+            return _db.Context.Students.Count();
         }
 
         public int CountRestricted()
         {
-            return _db.Count("SELECT COUNT(*) AS Total FROM Students WHERE IsRestricted = 1");
+            return _db.Context.Students.Count(s => s.IsRestricted);
         }
 
         // =================================================================
@@ -336,23 +322,17 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
 
             if (!string.Equals(existing.Email, mail, StringComparison.OrdinalIgnoreCase))
             {
-                bool taken = _db.Any(
-                    "SELECT COUNT(*) AS Total FROM Students WHERE Email = @e AND StudentID <> @id",
-                    QCUCRAM_Db.P("@e", mail), QCUCRAM_Db.P("@id", studentId));
+                bool taken = _db.Context.Students.Any(s => s.Email == mail && s.StudentID != studentId);
                 if (taken) { return 1; }
             }
 
-            _db.Execute(
-                @"UPDATE Students
-                     SET LastName = @last, FirstName = @first, MI = @mi,
-                         Email = @e, Program = @prog
-                   WHERE StudentID = @id",
-                QCUCRAM_Db.P("@last", last),
-                QCUCRAM_Db.P("@first", first),
-                QCUCRAM_Db.P("@mi", middle.Length == 0 ? null : middle),
-                QCUCRAM_Db.P("@e", mail),
-                QCUCRAM_Db.P("@prog", program),
-                QCUCRAM_Db.P("@id", studentId));
+            var student = Find(studentId);
+            student.LastName = last;
+            student.FirstName = first;
+            student.MI = middle.Length == 0 ? null : middle;
+            student.Email = mail;
+            student.Program = program;
+            _db.Save();
 
             return 0;
         }
@@ -365,35 +345,19 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         /// </summary>
         public List<QCUCRAM_Student> SearchAdmin(string search)
         {
-            string sql = SelectStudent + " WHERE 1 = 1";
-            List<SqlParameter> p = new List<SqlParameter>();
+            var query = _db.Context.Students.AsNoTracking().AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                string q = "%" + EscapeLike(search.Trim()) + "%";
-
-                sql += @" AND (StudentNumber LIKE @q ESCAPE '\'
-                          OR LastName LIKE @q ESCAPE '\'
-                          OR FirstName LIKE @q ESCAPE '\'
-                          OR Email LIKE @q ESCAPE '\'
-                          OR Program LIKE @q ESCAPE '\'
-                          OR (FirstName + ' ' + LastName) LIKE @q ESCAPE '\'
-                          OR (LastName + ', ' + FirstName) LIKE @q ESCAPE '\')";
-
-                p.Add(QCUCRAM_Db.P("@q", q));
+                // Contains() escapes %, _ and [ itself.
+                string term = search.Trim();
+                query = query.Where(s => s.StudentNumber.Contains(term) || s.LastName.Contains(term)
+                                      || s.FirstName.Contains(term) || s.Email.Contains(term)
+                                      || s.Program.Contains(term)
+                                      || (s.FirstName + " " + s.LastName).Contains(term)
+                                      || (s.LastName + ", " + s.FirstName).Contains(term));
             }
-
-            sql += " ORDER BY LastName, FirstName, StudentID";
-            return _db.Query<QCUCRAM_Student>(sql, p.ToArray());
-        }
-
-        private static string EscapeLike(string value)
-        {
-            return (value ?? string.Empty)
-                .Replace("\\", "\\\\")
-                .Replace("%", "\\%")
-                .Replace("_", "\\_")
-                .Replace("[", "\\[");
+            return query.OrderBy(s => s.LastName).ThenBy(s => s.FirstName).ThenBy(s => s.StudentID).ToList();
         }
 
         /// <summary>
@@ -430,33 +394,25 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
 
             if (!string.Equals(existing.StudentNumber, number, StringComparison.OrdinalIgnoreCase))
             {
-                bool idTaken = _db.Any(
-                    "SELECT COUNT(*) AS Total FROM Students WHERE StudentNumber = @n AND StudentID <> @id",
-                    QCUCRAM_Db.P("@n", number), QCUCRAM_Db.P("@id", studentId));
+                bool idTaken = _db.Context.Students.Any(s => s.StudentNumber == number && s.StudentID != studentId);
                 if (idTaken) { return 4; }
             }
 
             if (!string.Equals(existing.Email, mail, StringComparison.OrdinalIgnoreCase))
             {
-                bool taken = _db.Any(
-                    "SELECT COUNT(*) AS Total FROM Students WHERE Email = @e AND StudentID <> @id",
-                    QCUCRAM_Db.P("@e", mail), QCUCRAM_Db.P("@id", studentId));
+                bool taken = _db.Context.Students.Any(s => s.Email == mail && s.StudentID != studentId);
                 if (taken) { return 1; }
             }
 
-            _db.Execute(
-                @"UPDATE Students
-                     SET StudentNumber = @n, LastName = @last, FirstName = @first, MI = @mi,
-                         Email = @e, Program = @prog, RequesterType = @type
-                   WHERE StudentID = @id",
-                QCUCRAM_Db.P("@n", number),
-                QCUCRAM_Db.P("@last", last),
-                QCUCRAM_Db.P("@first", first),
-                QCUCRAM_Db.P("@mi", middle.Length == 0 ? null : middle),
-                QCUCRAM_Db.P("@e", mail),
-                QCUCRAM_Db.P("@prog", prog),
-                QCUCRAM_Db.P("@type", type),
-                QCUCRAM_Db.P("@id", studentId));
+            var student = Find(studentId);
+            student.StudentNumber = number;
+            student.LastName = last;
+            student.FirstName = first;
+            student.MI = middle.Length == 0 ? null : middle;
+            student.Email = mail;
+            student.Program = prog;
+            student.RequesterType = type;
+            _db.Save();
 
             return 0;
         }
@@ -468,9 +424,9 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
             if (!QCUCRAM_PasswordHash.Verify(currentPassword, row.PasswordHash)) { return 1; }
             if (QCUCRAM_PasswordHash.GetStrengthMessage(newPassword) != null) { return 3; }
 
-            _db.Execute("UPDATE Students SET PasswordHash = @h WHERE StudentID = @id",
-                QCUCRAM_Db.P("@h", QCUCRAM_PasswordHash.Hash(newPassword)),
-                QCUCRAM_Db.P("@id", studentId));
+            var student = Find(studentId);
+            student.PasswordHash = QCUCRAM_PasswordHash.Hash(newPassword);
+            _db.Save();
 
             return 0;
         }
@@ -478,15 +434,14 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         /// <summary>Admin reset: sets a temporary password without asking for the old one.</summary>
         public int ResetPassword(int studentId, string temporaryPassword)
         {
-            // R04: Students.aspx.cs ResetPassword never applied the strength policy to the
-            // temporary password ("student0001" is deliberately simple), so it is not applied here.
             if (string.IsNullOrEmpty(temporaryPassword)) { return 3; }
 
-            int rows = _db.Execute("UPDATE Students SET PasswordHash = @h WHERE StudentID = @id",
-                QCUCRAM_Db.P("@h", QCUCRAM_PasswordHash.Hash(temporaryPassword)),
-                QCUCRAM_Db.P("@id", studentId));
+            var student = Find(studentId);
+            if (student == null) { return 2; }
 
-            return rows == 0 ? 2 : 0;
+            student.PasswordHash = QCUCRAM_PasswordHash.Hash(temporaryPassword);
+            _db.Save();
+            return 0;
         }
 
         // =================================================================
@@ -499,30 +454,27 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         /// </summary>
         public int SetRestriction(int studentId, bool restricted, DateTime? liftDate)
         {
-            if (restricted)
-            {
-                return _db.Execute(
-                    @"UPDATE Students
-                         SET IsRestricted = 1, RestrictionLiftDate = @lift
-                       WHERE StudentID = @id",
-                    QCUCRAM_Db.P("@lift", liftDate),
-                    QCUCRAM_Db.P("@id", studentId));
-            }
+            if (!restricted) { return ResetStrikes(studentId); }
 
-            return _db.Execute(
-                @"UPDATE Students
-                     SET IsRestricted = 0, NoShowCount = 0, RestrictionLiftDate = NULL
-                   WHERE StudentID = @id",
-                QCUCRAM_Db.P("@id", studentId));
+            var student = Find(studentId);
+            if (student == null) { return 0; }
+
+            student.IsRestricted = true;
+            student.RestrictionLiftDate = liftDate;
+            _db.Save();
+            return 1;
         }
 
         public int ResetStrikes(int studentId)
         {
-            return _db.Execute(
-                @"UPDATE Students
-                     SET NoShowCount = 0, IsRestricted = 0, RestrictionLiftDate = NULL
-                   WHERE StudentID = @id",
-                QCUCRAM_Db.P("@id", studentId));
+            var student = Find(studentId);
+            if (student == null) { return 0; }
+
+            student.NoShowCount = 0;
+            student.IsRestricted = false;
+            student.RestrictionLiftDate = null;
+            _db.Save();
+            return 1;
         }
 
         /// <summary>Adds one no-show strike and returns the new count.</summary>

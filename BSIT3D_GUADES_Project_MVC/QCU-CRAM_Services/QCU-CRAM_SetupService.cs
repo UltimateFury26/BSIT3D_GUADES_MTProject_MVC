@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data.Entity;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
@@ -221,12 +222,9 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
                 // Rooms.aspx.cs ToggleRoom wording
                 if (!room.IsActive) { return QCUCRAMOperationResult.Success("Room enabled."); }
 
-                int upcoming = db.Count(
-                    @"SELECT COUNT(*) AS Total FROM Reservations
-                       WHERE RoomID = @id AND ReservationDate >= @today
-                         AND Status NOT IN ('Declined','Cancelled','Forfeited')",
-                    QCUCRAM_Db.P("@id", roomId),
-                    QCUCRAM_Db.P("@today", System.Data.SqlDbType.Date, QCUCRAM_Clock.Today));
+                DateTime today = QCUCRAM_Clock.Today.Date;
+                int upcoming = db.Context.Reservations.Count(r => r.RoomID == roomId && r.ReservationDate >= today
+                    && r.Status != "Declined" && r.Status != "Cancelled" && r.Status != "Forfeited");
 
                 string msg = "Room disabled. It won't be offered for new bookings.";
                 if (upcoming > 0) { msg += " " + upcoming + " upcoming reservation(s) still use it."; }
@@ -240,8 +238,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
             {
                 QCUCRAM_ContentRepository content = new QCUCRAM_ContentRepository(db);
 
-                int resCount = db.Count("SELECT COUNT(*) AS Total FROM Reservations WHERE RoomID = @id",
-                    QCUCRAM_Db.P("@id", roomId));
+                int resCount = db.Context.Reservations.Count(r => r.RoomID == roomId);
                 if (resCount > 0)
                 {
                     return QCUCRAMOperationResult.Failure(
@@ -353,20 +350,17 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
                 int idForChecks = isEdit ? model.TimeSlotID : 0;
 
                 // 1) Duplicate start time (ignoring the slot being edited)
-                int dup = db.Count(
-                    "SELECT COUNT(*) AS Total FROM TimeSlots WHERE StartTime = @s AND TimeSlotID <> @id",
-                    QCUCRAM_Db.P("@s", start), QCUCRAM_Db.P("@id", idForChecks));
+                int dup = db.Context.TimeSlots.Count(t => t.StartTime == start && t.TimeSlotID != idForChecks);
                 if (dup > 0)
                 {
                     return Retry("A time slot starting at " + FormatTime(start) + " already exists.");
                 }
 
                 // 2) Overlap with any other slot (touching edges are allowed)
-                QCUCRAM_TimeSlot overlap = db.QueryFirstOrDefault<QCUCRAM_TimeSlot>(
-                    @"SELECT TOP 1 TimeSlotID, StartTime, EndTime, IsActive FROM TimeSlots
-                       WHERE StartTime < @e AND EndTime > @s AND TimeSlotID <> @id
-                       ORDER BY StartTime",
-                    QCUCRAM_Db.P("@s", start), QCUCRAM_Db.P("@e", end), QCUCRAM_Db.P("@id", idForChecks));
+                QCUCRAM_TimeSlot overlap = db.Context.TimeSlots.AsNoTracking()
+                    .Where(t => t.StartTime < end && t.EndTime > start && t.TimeSlotID != idForChecks)
+                    .OrderBy(t => t.StartTime)
+                    .FirstOrDefault();
                 if (overlap != null)
                 {
                     return Retry("This time overlaps with the existing slot " +
@@ -384,9 +378,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
                     // Changing the times of a slot that already has bookings would silently move them.
                     if (current.StartTime != start || current.EndTime != end)
                     {
-                        int resCount = db.Count(
-                            "SELECT COUNT(*) AS Total FROM Reservations WHERE TimeSlotID = @id",
-                            QCUCRAM_Db.P("@id", model.TimeSlotID));
+                        int resCount = db.Context.Reservations.Count(r => r.TimeSlotID == model.TimeSlotID);
                         if (resCount > 0)
                         {
                             return Retry("This slot has reservations, so its times cannot be changed. " +
@@ -453,12 +445,9 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
                 // TimeSlots.aspx.cs ToggleSlot wording
                 if (!slot.IsActive) { return QCUCRAMOperationResult.Success("Time slot enabled."); }
 
-                int upcoming = db.Count(
-                    @"SELECT COUNT(*) AS Total FROM Reservations
-                       WHERE TimeSlotID = @id AND ReservationDate >= @today
-                         AND Status NOT IN ('Declined','Cancelled','Forfeited')",
-                    QCUCRAM_Db.P("@id", timeSlotId),
-                    QCUCRAM_Db.P("@today", System.Data.SqlDbType.Date, QCUCRAM_Clock.Today));
+                DateTime today = QCUCRAM_Clock.Today.Date;
+                int upcoming = db.Context.Reservations.Count(r => r.TimeSlotID == timeSlotId && r.ReservationDate >= today
+                    && r.Status != "Declined" && r.Status != "Cancelled" && r.Status != "Forfeited");
 
                 string msg = "Time slot disabled. It won't be offered for new bookings.";
                 if (upcoming > 0) { msg += " " + upcoming + " upcoming reservation(s) still use it."; }
@@ -477,8 +466,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
                     return QCUCRAMOperationResult.Failure("That time slot no longer exists.");
                 }
 
-                int resCount = db.Count("SELECT COUNT(*) AS Total FROM Reservations WHERE TimeSlotID = @id",
-                    QCUCRAM_Db.P("@id", timeSlotId));
+                int resCount = db.Context.Reservations.Count(r => r.TimeSlotID == timeSlotId);
                 if (resCount > 0)
                 {
                     return QCUCRAMOperationResult.Failure(
@@ -913,9 +901,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
             {
                 QCUCRAM_StudentRepository students = new QCUCRAM_StudentRepository(db);
 
-                int reservations = db.Count(
-                    "SELECT COUNT(*) AS Total FROM Reservations WHERE StudentID = @id",
-                    QCUCRAM_Db.P("@id", studentId));
+                int reservations = db.Context.Reservations.Count(r => r.StudentID == studentId);
                 if (reservations > 0)
                 {
                     return QCUCRAMOperationResult.Failure(StudentHasReservationsMessage);
@@ -1118,9 +1104,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
                     return QCUCRAMOperationResult.Failure("That account no longer exists.");
                 }
 
-                int number = db.Count(
-                    "SELECT COUNT(*) AS Total FROM AdminUsers WHERE AdminID <= @id",
-                    QCUCRAM_Db.P("@id", adminId));
+                int number = db.Context.AdminUsers.Count(a => a.AdminID <= adminId);
 
                 string temporary = QCUCRAM_PasswordHash.AdminTemporaryPassword(number);
 
@@ -1313,48 +1297,18 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
         /// </summary>
         private static Dictionary<int, int> ReservationCountsBy(QCUCRAM_Db db, string column)
         {
-            Dictionary<int, int> map = new Dictionary<int, int>();
-
-            string safeColumn = SafeCountColumn(column);
-
-            string sql = "SELECT " + safeColumn + " AS KeyId, COUNT(*) AS Total " +
-                         "FROM Reservations GROUP BY " + safeColumn;
-
-            foreach (CountRow row in db.Query<CountRow>(sql))
-            {
-                map[row.KeyId] = row.Total;
-            }
-
-            return map;
-        }
-
-        /// <summary>
-        /// The only columns ReservationCountsBy may group on. Kept in one place so adding
-        /// a fourth caller is a deliberate edit here, not an accidental injection point.
-        /// </summary>
-        private static string SafeCountColumn(string column)
-        {
+            IQueryable<IGrouping<int, QCUCRAM_Reservation>> groups;
             switch (column)
             {
-                case "RoomID":
-                case "TimeSlotID":
-                case "StudentID":
-                    return column;
+                case "RoomID": groups = db.Context.Reservations.GroupBy(r => r.RoomID); break;
+                case "TimeSlotID": groups = db.Context.Reservations.GroupBy(r => r.TimeSlotID); break;
+                case "StudentID": groups = db.Context.Reservations.GroupBy(r => r.StudentID); break;
                 default:
-                    throw new ArgumentException(
-                        "ReservationCountsBy does not support the column '" + column + "'.",
-                        "column");
+                    throw new ArgumentException("Unsupported column '" + column + "'.", "column");
             }
-        }
 
-        /// <summary>
-        /// Shaped row for the GROUP BY above. Public because EF's SqlQuery&lt;T&gt; builds it
-        /// by reflection - a private nested type is not reliably materialised.
-        /// </summary>
-        public class CountRow
-        {
-            public int KeyId { get; set; }
-            public int Total { get; set; }
+            return groups.Select(g => new { g.Key, Total = g.Count() })
+                         .ToDictionary(x => x.Key, x => x.Total);
         }
     }
 }
