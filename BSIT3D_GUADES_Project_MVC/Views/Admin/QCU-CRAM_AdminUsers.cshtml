@@ -21,7 +21,7 @@
     Layout = "~/Views/Shared/_QCU-CRAM_Layout.cshtml";
 
     bool isNew = Model.Edit == null || Model.Edit.AdminID <= 0;
-    string modalTitle = isNew ? "Add Admin Account" : "Edit Admin: " + Model.Edit.Username;
+    string modalTitle = isNew ? "Add admin account" : "Edit admin: " + Model.Edit.Username;
 
     List<string> userErrors = Model.Edit == null ? new List<string>() : Model.Edit.UsernameErrors;
     List<string> nameErrors = Model.Edit == null ? new List<string>() : Model.Edit.FullNameErrors;
@@ -32,22 +32,22 @@
         <h2>Admin Accounts</h2>
         <p>Library assistant accounts</p>
     </div>
-    <a class="btn btn-primary qcu-add-btn" href="@Url.Action("AdminUsers", new { edit = 0 })">+ Add Admin Account</a>
+    <a class="btn btn-primary qcu-add-btn" href="@Url.Action("AdminUsers", new { edit = 0 })">+ Add admin account</a>
 </div>
 
 <div class="table-responsive">
     @if (Model.Rows.Count == 0)
     {
         @* GridView EmptyDataText: just the message, no header row *@
-        <table class="table table-bordered table-striped qcu-admin-table">
-            <tr><td>No admin accounts found.</td></tr>
+        <table class="table table-bordered table-striped align-middle qcu-admin-table">
+            <tr><td class="text-muted qcu-empty-cell">No admin accounts found.</td></tr>
         </table>
     }
     else
     {
     <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-fixed-table qcu-admins-table">
         <thead>
-            <tr><th>Username</th><th>Full Name</th><th>Status</th><th>Actions</th></tr>
+            <tr><th>Username</th><th>Full name</th><th>Status</th><th>Actions</th></tr>
         </thead>
         <tbody>
             @foreach (var row in Model.Rows)
@@ -75,7 +75,7 @@
                                 <form method="post" action="@Url.Action("ResetAdminPassword", new { id = row.AdminID })" class="d-inline">
                                     @Html.AntiForgeryToken()
                                     <button type="submit" class="btn btn-sm btn-outline-warning"
-                                            onclick="return qcuConfirm(this, { tone: 'warning', title: 'Reset this password?', message: 'A new temporary password will be generated and shown on this page.', confirmText: 'Reset password' });">Reset Password</button>
+                                            onclick="return qcuConfirm(this, { tone: 'warning', title: 'Reset this password?', message: 'A new temporary password will be generated and shown on this page.', confirmText: 'Reset password' });">Reset password</button>
                                 </form>
                             }
                         </div>
@@ -97,7 +97,7 @@
     Title = modalTitle,
     Action = Url.Action("SaveAdmin"),
     Error = Model.ModalError,
-    SubmitText = isNew ? "Add Admin" : "Update Admin",
+    SubmitText = isNew ? "Add admin account" : "Update admin account",
     Needs = isNew ? "#Username|#FullName" : "#FullName",
     CancelUrl = Url.Action("AdminUsers"),
     Body = @<text>
@@ -115,7 +115,7 @@
         }
 
         <div class="mb-3">
-            <label class="form-label" for="FullName">Full Name</label>
+            <label class="form-label" for="FullName">Full name</label>
             <input id="FullName" name="FullName" class="form-control" maxlength="120" autocomplete="off"
                    value="@(Model.Edit == null ? string.Empty : Model.Edit.FullName)" />
             @foreach (string m in nameErrors) { <span class="text-danger">@m</span> }

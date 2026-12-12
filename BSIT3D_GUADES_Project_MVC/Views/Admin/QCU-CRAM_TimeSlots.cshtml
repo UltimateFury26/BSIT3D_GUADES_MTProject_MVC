@@ -11,7 +11,7 @@
     Layout = "~/Views/Shared/_QCU-CRAM_Layout.cshtml";
 
     bool isNew = Model.Edit == null || Model.Edit.TimeSlotID <= 0;
-    string modalTitle = isNew ? "Add Time Slot" : "Edit Time Slot #" + Model.Edit.TimeSlotID;
+    string modalTitle = isNew ? "Add time slot" : "Edit time slot #" + Model.Edit.TimeSlotID;
     CultureInfo inv = CultureInfo.InvariantCulture;
     Func<TimeSpan, string> fmt = t => DateTime.Today.Add(t).ToString("h:mm tt", inv);
 
@@ -24,22 +24,22 @@
         <h2>Time Slots</h2>
         <p>The bookable hours for each day</p>
     </div>
-    <a class="btn btn-primary qcu-add-btn" href="@Url.Action("TimeSlots", new { edit = 0 })">+ Add Time Slot</a>
+    <a class="btn btn-primary qcu-add-btn" href="@Url.Action("TimeSlots", new { edit = 0 })">+ Add time slot</a>
 </div>
 
 <div class="table-responsive">
     @if (Model.Rows.Count == 0)
     {
         @* GridView EmptyDataText: just the message, no header row *@
-        <table class="table table-bordered table-striped qcu-admin-table">
-            <tr><td>No time slots yet. Click &quot;+ Add Time Slot&quot; to create one.</td></tr>
+        <table class="table table-bordered table-striped align-middle qcu-admin-table">
+            <tr><td class="text-muted qcu-empty-cell">No time slots yet. Click &quot;+ Add time slot&quot; to create one.</td></tr>
         </table>
     }
     else
     {
     <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-fixed-table qcu-slots-table">
         <thead>
-            <tr><th>ID</th><th>Time Slot</th><th>Status</th><th>Reservations</th><th>Actions</th></tr>
+            <tr><th>ID</th><th>Time slot</th><th>Status</th><th>Reservations</th><th>Actions</th></tr>
         </thead>
         <tbody>
             @foreach (var row in Model.Rows)
@@ -47,7 +47,7 @@
                 string action = row.IsActive ? "Disable" : "Enable";
                 <tr>
                     <td>@row.TimeSlotID</td>
-                    <td>@(fmt(row.StartTime) + " \u2013 " + fmt(row.EndTime))</td>
+                    <td>@(fmt(row.StartTime) + " - " + fmt(row.EndTime))</td>
                     <td>
                         @if (row.IsActive) { <span class="badge text-bg-success">Active</span> }
                         else { <span class="badge text-bg-secondary">Disabled</span> }
@@ -89,7 +89,7 @@
     Title = modalTitle,
     Action = Url.Action("SaveSlot"),
     Error = Model.ModalError,
-    SubmitText = isNew ? "Add Time Slot" : "Update Time Slot",
+    SubmitText = isNew ? "Add time slot" : "Update time slot",
     Needs = "#Start|#End",
     CancelUrl = Url.Action("TimeSlots"),
     Body = @<text>
@@ -97,12 +97,12 @@
 
         <div class="row">
             <div class="col-6 mb-3">
-                <label class="form-label" for="Start">Start Time</label>
+                <label class="form-label" for="Start">Start time</label>
                 <input id="Start" name="Start" type="time" class="form-control" value="@(Model.Edit == null ? string.Empty : Model.Edit.Start)" />
                 @foreach (string m in startErrors) { <span class="text-danger">@m</span> }
             </div>
             <div class="col-6 mb-3">
-                <label class="form-label" for="End">End Time</label>
+                <label class="form-label" for="End">End time</label>
                 <input id="End" name="End" type="time" class="form-control" value="@(Model.Edit == null ? string.Empty : Model.Edit.End)" />
                 @foreach (string m in endErrors) { <span class="text-danger">@m</span> }
             </div>

@@ -226,7 +226,7 @@
 
                 @* ---- Actions ---- *@
                 <div class="qcu-reserve-actions">
-                    <button type="submit" class="btn btn-cta btn-lg">Submit Request</button>
+                    <button type="submit" class="btn btn-cta btn-lg">Submit request</button>
                     @* btnReset_Click did Response.Redirect back to a clean Reserve page. *@
                     @if (Model.IsRestricted)
                     {
@@ -243,7 +243,7 @@
             <div class="col-lg-4">
                 <div class="card qcu-rules qcu-rules-side">
                     <div class="card-body">
-                        <h5 class="card-title">Library rules</h5>
+                        <h5 class="card-title">Library booking rules</h5>
                         @Html.Raw(Model.RulesHtml ?? string.Empty)
                     </div>
                 </div>

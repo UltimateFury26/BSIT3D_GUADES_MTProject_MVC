@@ -21,32 +21,15 @@
     CultureInfo inv = CultureInfo.InvariantCulture;
 }
 
-<style>
-    .print-only { display: none; }
+<div class="no-print">
 
-    @@media print {
-        nav.navbar, footer, hr, .no-print, form > .alert { display: none !important; }
-        .print-only { display: block !important; }
-        body { font-size: 11pt; background: #fff; }
-        .container, .body-content { max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
-        table tr { page-break-inside: avoid; }
-        @@page { margin: 14mm; }
-    }
-</style>
-
-@* Header that only appears on paper *@
-<div class="print-only text-center mb-3">
-    <h4 class="mb-0">QCU Library &mdash; Collaboration Room Reservation</h4>
-    <div>Restricted Students List</div>
-    <div class="small">Printed @Model.PrintedAtText</div>
-</div>
-
-<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 no-print">
+<div class="qcu-page-bar">
     <div class="qcu-page-head">
         <h2>Restrictions</h2>
         <p>Students barred from booking, and those one strike away</p>
     </div>
-    <button type="button" class="btn btn-outline-primary" onclick="window.print();">Print list</button>
+    <a class="btn btn-success" data-qcu-load="1" data-qcu-load-title="Restricted Students List"
+       href="@Url.Action("Restrictions", "Admin")">Print</a>
 </div>
 
 @if (!string.IsNullOrEmpty(Model.Message))
@@ -67,14 +50,14 @@
                     <th>Strikes</th>
                     <th>Restricted until</th>
                     <th>Time remaining</th>
-                    <th class="no-print">Action</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
         }
         <tbody>
             @if (Model.Restricted.Count == 0)
             {
-                <tr><td colspan="5">No students are currently restricted.</td></tr>
+                <tr><td colspan="5" class="text-muted qcu-empty-cell">No students are currently restricted.</td></tr>
             }
             else
             {
@@ -82,10 +65,10 @@
                 {
                     <tr>
                         <td>@Html.Raw(s.StudentHtml)</td>
-                        <td>@s.NoShowCount</td>
+                        <td>@s.NoShowCount of @Model.Threshold</td>
                         <td>@s.UntilText</td>
                         <td>@s.RemainingText</td>
-                        <td class="no-print qcu-actions-cell">
+                        <td class="qcu-actions-cell">
                             <div class="qcu-actions">
                                 <a class="btn btn-sm btn-outline-success"
                                    href="@Url.Action("Restrictions", "Admin", new { lift = s.StudentID })">Lift now</a>
@@ -123,8 +106,8 @@
         <div class="qcu-form-foot">
             <a class="btn btn-outline-secondary" href="@Url.Action("Restrictions", "Admin")">Cancel</a>
             <button type="submit" class="btn btn-success qcu-approve"
-                    onclick="return qcuConfirm(this, { tone: 'warning', title: 'Lift this restriction?', message: 'The student strike count resets to 0 and they are notified that they can book again.', confirmText: 'Lift restriction' });">
-                Confirm - lift restriction
+                    onclick="return qcuConfirm(this, { tone: 'success', title: 'Lift this restriction?', message: 'The student strike count resets to 0 and they are notified that they can book again.', confirmText: 'Lift restriction' });">
+                Lift restriction
             </button>
         </div>
     </form>
@@ -147,7 +130,7 @@
         <tbody>
             @if (Model.Warnings.Count == 0)
             {
-                <tr><td colspan="3">Nobody is one strike away from a restriction.</td></tr>
+                <tr><td colspan="3" class="text-muted qcu-empty-cell">Nobody is one strike away from a restriction.</td></tr>
             }
             else
             {
@@ -164,4 +147,65 @@
     </table>
 </div>
 
-<div class="print-only" style="margin-top:40px;">Library Assistant: ______________________________</div>
+</div>
+
+@* ================= Printed list: shown in the Print pop-up and on paper ================= *@
+<div class="report print-only">
+    <div class="report-header">
+        <img class="report-seal" alt="" src="@Url.Content("~/Content/images/QCU-CRAM_qcu-logo.png")" />
+        <h3>Quezon City University</h3>
+        <div class="sub">QCU Library &mdash; Collaboration Room Reservation</div>
+        <div><strong>Restricted Students List</strong></div>
+    </div>
+
+    <h5>Currently restricted students</h5>
+    @if (Model.Restricted.Count == 0)
+    {
+        <p class="text-muted">No students are currently restricted.</p>
+    }
+    else
+    {
+        <table class="grid">
+            <thead><tr><th>Student</th><th>Strikes</th><th>Restricted until</th><th>Time remaining</th></tr></thead>
+            <tbody>
+                @foreach (var s in Model.Restricted)
+                {
+                    <tr>
+                        <td>@Html.Raw(s.StudentHtml)</td>
+                        <td>@s.NoShowCount of @Model.Threshold</td>
+                        <td>@s.UntilText</td>
+                        <td>@s.RemainingText</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <h5>One strike away</h5>
+    @if (Model.Warnings.Count == 0)
+    {
+        <p class="text-muted">Nobody is one strike away from a restriction.</p>
+    }
+    else
+    {
+        <table class="grid">
+            <thead><tr><th>Student</th><th>Strikes</th><th>Last forfeited booking</th></tr></thead>
+            <tbody>
+                @foreach (var w in Model.Warnings)
+                {
+                    <tr>
+                        <td>@Html.Raw(w.StudentHtml)</td>
+                        <td>@w.StrikesText</td>
+                        <td>@w.LastText</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <div class="sign-row">
+        <div class="sign-box"><div class="sign-line">Library Assistant</div></div>
+        <div class="sign-box"></div>
+    </div>
+    <p class="text-muted small mb-0">Printed on @Model.PrintedAtText</p>
+</div>

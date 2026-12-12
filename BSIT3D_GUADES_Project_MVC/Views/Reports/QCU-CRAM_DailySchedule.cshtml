@@ -53,69 +53,104 @@
 </div>
 
 @* ================= Date picker ================= *@
-<form method="get" action="@Url.Action("DailySchedule", "Reports")" class="qcu-toolbar mb-3 no-print">
-    <div class="row g-3 align-items-end">
-        <div class="col-md-3">
-            <label for="txtDate" class="form-label">Date</label>
-            <input type="date" id="txtDate" name="date" class="form-control" data-live-btn="btnShow"
-                   value="@(hasError ? string.Empty : day(Model.Date))" />
-        </div>
-        <div class="col-md-9 d-flex flex-wrap gap-2">
-            <button type="submit" id="btnShow" class="btn btn-primary">Show</button>
-            <a class="btn btn-outline-secondary"
-               href="@Url.Action("DailySchedule", "Reports", new { date = day(Model.PreviousDay) })">&laquo; Previous day</a>
-            <a class="btn btn-outline-secondary"
-               href="@Url.Action("DailySchedule", "Reports", new { date = day(Model.NextDay) })">Next day &raquo;</a>
-            <a class="btn btn-outline-secondary"
-               href="@Url.Action("DailySchedule", "Reports", new { date = day(today) })">Today</a>
-            <a class="btn btn-outline-secondary"
-               href="@Url.Action("DailySchedule", "Reports", new { date = day(today.AddDays(1)) })">Tomorrow</a>
-            <button type="button" class="btn btn-success" onclick="window.print();">Print</button>
-        </div>
+<form method="get" action="@Url.Action("DailySchedule", "Reports")" class="qcu-toolbar row g-2 align-items-end mb-3 no-print">
+    <div class="col-auto">
+        <label for="txtDate" class="form-label">Date</label>
+        <input type="date" id="txtDate" name="date" class="form-control" data-live-btn="btnShow"
+               value="@(hasError ? string.Empty : day(Model.Date))" />
     </div>
+    <div class="col-auto">
+        <button type="submit" id="btnShow" class="btn btn-primary">Show</button>
+    </div>
+    <div class="col-auto">
+        <a class="btn btn-outline-secondary"
+           href="@Url.Action("DailySchedule", "Reports", new { date = day(Model.PreviousDay) })">&laquo; Previous day</a>
+        <a class="btn btn-outline-secondary"
+           href="@Url.Action("DailySchedule", "Reports", new { date = day(Model.NextDay) })">Next day &raquo;</a>
+    </div>
+    <div class="col-auto">
+        <a class="btn btn-outline-secondary"
+           href="@Url.Action("DailySchedule", "Reports", new { date = day(today) })">Today</a>
+        <a class="btn btn-outline-secondary"
+           href="@Url.Action("DailySchedule", "Reports", new { date = day(today.AddDays(1)) })">Tomorrow</a>
+    </div>
+    @if (!hasError)
+    {
+        <div class="col-auto ms-md-auto">
+            <a class="btn btn-success" data-qcu-load="1" data-qcu-load-title="Daily Schedule"
+               href="@Url.Action("DailySchedule", "Reports", new { date = day(Model.Date) })">Print</a>
+        </div>
+    }
 </form>
 
 @if (!hasError)
 {
-    @* Header that only appears on paper *@
-    <div class="print-only qcu-print-head">
-        <img src="@Url.Content("~/Content/images/QCU-CRAM_qcu-logo.png")" alt="" />
-        <div>
-            <h4>Quezon City University</h4>
-            <div>QCU Library &mdash; Collaboration Room Reservation</div>
-            <div><strong>Daily Room Schedule</strong></div>
+    <div class="no-print">
+        <h4 class="qcu-day-title">@Model.DateTitle</h4>
+        <p class="text-muted">
+            <span>@Model.ConfirmedCount.ToString(inv) confirmed booking(s).</span>
+            <span>@(Model.PendingCount > 0 ? Model.PendingCount.ToString(inv) + " pending request(s) for this date are not listed." : string.Empty)</span>
+        </p>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-sched-table">
+                @if (Model.Rows == null || Model.Rows.Count == 0)
+                {
+                    <tbody>
+                        <tr>
+                            <td colspan="6" class="text-muted qcu-empty-cell">No confirmed bookings for this date.</td>
+                        </tr>
+                    </tbody>
+                }
+                else
+                {
+                    <thead>
+                        <tr>
+                            <th scope="col">Time</th>
+                            <th scope="col">Room</th>
+                            <th scope="col">Requester</th>
+                            <th scope="col">ID / Student No.</th>
+                            <th scope="col">Members</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Rows)
+                        {
+                            <tr>
+                                <td>@row.TimeText</td>
+                                <td>@row.RoomName</td>
+                                <td>@row.RequesterName</td>
+                                <td>@row.StudentNumber</td>
+                                <td>@row.NumberOfMembers.ToString(inv)</td>
+                                <td><span class="badge @badgeCss(row.Status)">@(row.Status == QCUCRAM_Status.CheckedIn ? "Checked In" : row.Status)</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                }
+            </table>
         </div>
     </div>
 
-    <h4 class="qcu-day-title">@Model.DateTitle</h4>
-    <p class="text-muted">
-        <span>@Model.ConfirmedCount.ToString(inv) confirmed booking(s).</span>
-        <span class="no-print">@(Model.PendingCount > 0 ? Model.PendingCount.ToString(inv) + " pending request(s) for this date are not listed." : string.Empty)</span>
-    </p>
+    @* ================= Printed schedule: shown in the Print pop-up and on paper ================= *@
+    <div class="report print-only">
+        <div class="report-header">
+            <img class="report-seal" alt="" src="@Url.Content("~/Content/images/QCU-CRAM_qcu-logo.png")" />
+            <h3>Quezon City University</h3>
+            <div class="sub">QCU Library &mdash; Collaboration Room Reservation</div>
+            <div><strong>Daily Room Schedule</strong> &nbsp;|&nbsp; @Model.DateTitle</div>
+        </div>
 
-    <div class="table-responsive">
-        <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-sched-table">
-            @if (Model.Rows == null || Model.Rows.Count == 0)
-            {
-                @* GridView EmptyDataText renders the text alone, no header row *@
-                <tbody>
-                    <tr>
-                        <td colspan="6">No confirmed bookings for this date.</td>
-                    </tr>
-                </tbody>
-            }
-            else
-            {
-                <thead>
-                    <tr>
-                        <th scope="col">Time</th>
-                        <th scope="col">Room</th>
-                        <th scope="col">Requester</th>
-                        <th scope="col">ID / Student No.</th>
-                        <th scope="col">Members</th>
-                        <th scope="col">Status</th>
-                    </tr>
-                </thead>
+        <p>@Model.ConfirmedCount.ToString(inv) confirmed booking(s).</p>
+
+        @if (Model.Rows == null || Model.Rows.Count == 0)
+        {
+            <p class="text-muted">No confirmed bookings for this date.</p>
+        }
+        else
+        {
+            <table class="grid">
+                <thead><tr><th>Time</th><th>Room</th><th>Requester</th><th>ID / Student No.</th><th>Members</th><th>Status</th></tr></thead>
                 <tbody>
                     @foreach (var row in Model.Rows)
                     {
@@ -125,14 +160,17 @@
                             <td>@row.RequesterName</td>
                             <td>@row.StudentNumber</td>
                             <td>@row.NumberOfMembers.ToString(inv)</td>
-                            <td><span class="badge @badgeCss(row.Status)">@(row.Status == QCUCRAM_Status.CheckedIn ? "Checked In" : row.Status)</span></td>
+                            <td>@(row.Status == QCUCRAM_Status.CheckedIn ? "Checked In" : row.Status)</td>
                         </tr>
                     }
                 </tbody>
-            }
-        </table>
-    </div>
+            </table>
+        }
 
-    <div class="print-only qcu-sign">Library Assistant: ______________________________</div>
-    <p class="print-only small text-muted mt-2">Printed @Model.PrintedAt.ToString("MMM d, yyyy h:mm tt", inv) by @Model.PrintedBy</p>
+        <div class="sign-row">
+            <div class="sign-box"><div class="sign-line">Library Assistant</div></div>
+            <div class="sign-box"></div>
+        </div>
+        <p class="text-muted small mb-0">Printed on @Model.PrintedAt.ToString("MMM d, yyyy h:mm tt", inv) by @Model.PrintedBy</p>
+    </div>
 }

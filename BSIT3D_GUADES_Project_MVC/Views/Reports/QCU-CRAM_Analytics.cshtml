@@ -378,11 +378,10 @@
         /* ---------- Filter bar ---------- */
         .rp-filter {
             display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px;
-            background: var(--qcu-card-soft); border: 1px solid #dfe5ee; border-radius: 8px;
-            padding: 14px 16px; margin-bottom: 14px;
+            background: var(--qcu-card-soft); border: 1px solid #dfe6ee; border-radius: 8px;
+            padding: 10px 12px 12px; margin-bottom: 1rem;
         }
         .rp-field { min-width: 170px; }
-        .rp-field .form-label { margin-bottom: 4px; font-size: .85rem; font-weight: 600; }
         .rp-field-btn { min-width: 0; }
         .rp-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
         .rp-presets .btn.is-active { background: var(--qcu-blue); border-color: var(--qcu-blue); color: #fff; }
@@ -456,14 +455,14 @@
         .rp-ranked tbody td { height: 39px; padding-top: 0; padding-bottom: 0; }
         .rp-scroll { max-height: 428px; overflow-y: auto; }
         .rp-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-        .rp-table th, .rp-table td { padding: 8px 10px; border-bottom: 1px solid #e6ebf2; vertical-align: middle; text-align: left; }
+        .rp-table th, .rp-table td { padding: .5rem; border: 1px solid #dee2e6; vertical-align: middle; text-align: left; }
         .rp-table thead th {
-            background: #eef3f9; color: var(--qcu-blue-dark); font-weight: 700; font-size: .8rem;
-            text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; position: sticky; top: 0; z-index: 1;
+            background: var(--qcu-blue); color: #fff; font-weight: 700;
+            letter-spacing: .2px; white-space: nowrap; position: sticky; top: 0; z-index: 1;
         }
         .rp-table tbody tr:nth-child(even) { background: #fafbfd; }
         .rp-table tbody tr:hover { background: #f1f6fc; }
-        .rp-table tfoot th, .rp-table tfoot td { font-weight: 700; border-top: 2px solid #cdd8e6; border-bottom: 0; background: #f5f8fc; }
+        .rp-table tfoot th, .rp-table tfoot td { font-weight: 700; border-top: 2px solid #cdd8e6; background: #f5f8fc; }
         .rp-num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; width: 1%; }
         .rp-rank { text-align: center !important; width: 44px; color: #6b7684; font-variant-numeric: tabular-nums; }
         .rp-share { width: 38%; white-space: nowrap; }
@@ -498,6 +497,7 @@
             .rp-grid-2 { grid-template-columns: 1fr 1fr; }
             .rp-panel-head { background: #fff !important; color: #000 !important; border-bottom: 2px solid #000; }
             .rp-scroll { max-height: none; overflow: visible; }
+            .rp-table thead th { background: #fff !important; color: #000 !important; border-bottom: 2px solid #000; }
         }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>

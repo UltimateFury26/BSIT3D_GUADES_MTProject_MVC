@@ -51,16 +51,16 @@
     <div>
         @if (Model.IsRestricted)
         {
-            <a class="btn btn-cta btn-lg me-2 disabled" disabled="disabled" aria-disabled="true">Quick Reserve (tomorrow)</a>
+            <a class="btn btn-cta btn-lg me-2 disabled" disabled="disabled" aria-disabled="true">Quick reserve (tomorrow)</a>
         }
         else
         {
             <a class="btn btn-cta btn-lg me-2"
                href="@Url.Action("Reserve", "Student", new { date = bookingDayText })">
-                Quick Reserve (tomorrow)
+                Quick reserve (tomorrow)
             </a>
         }
-        <a href="@Url.Action("Index", "Availability")" class="btn btn-outline-light btn-lg">View Availability</a>
+        <a href="@Url.Action("Index", "Availability")" class="btn btn-outline-light btn-lg">View availability</a>
     </div>
 </div>
 

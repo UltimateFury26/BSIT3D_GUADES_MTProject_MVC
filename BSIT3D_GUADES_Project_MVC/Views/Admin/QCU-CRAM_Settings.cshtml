@@ -31,8 +31,8 @@
         @if (Model.Rows.Count == 0)
         {
             @* GridView EmptyDataText: just the message, no header row *@
-            <table class="table table-bordered table-striped qcu-admin-table">
-                <tr><td>No settings found. Run the seed script.</td></tr>
+            <table class="table table-bordered table-striped align-middle qcu-admin-table">
+                <tr><td class="text-muted qcu-empty-cell">No settings found. Run the seed script.</td></tr>
             </table>
         }
         else
@@ -64,7 +64,7 @@
         }
     </div>
 
-    <input type="submit" value="Save Settings" class="btn btn-primary"
+    <input type="submit" value="Save settings" class="btn btn-primary"
            onclick="if (!this.form.checkValidity()) { return true; } this.disabled = true; this.value = 'Please wait...'; this.form.submit(); return false;" />
 }
 

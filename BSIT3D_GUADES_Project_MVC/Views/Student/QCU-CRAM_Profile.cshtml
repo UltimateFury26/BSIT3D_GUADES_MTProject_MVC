@@ -129,7 +129,7 @@
                     </div>
 
                     <div class="qcu-profile-actions">
-                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                        <button type="submit" class="btn btn-primary">Save changes</button>
                         <a class="btn btn-outline-secondary" href="@Url.Action("Profile", "Student")">Cancel</a>
                     </div>
                 }
@@ -160,7 +160,7 @@
                             <span class="qcu-stat-num">@stats.Approved</span><span class="qcu-stat-label">Approved</span>
                         </a>
                         <a class="qcu-stat" href="@Url.Action("MyReservations", "Student", new { status = "CheckedIn" })">
-                            <span class="qcu-stat-num">@stats.CheckedIn</span><span class="qcu-stat-label">Checked in</span>
+                            <span class="qcu-stat-num">@stats.CheckedIn</span><span class="qcu-stat-label">Checked In</span>
                         </a>
                         <a class="qcu-stat" href="@Url.Action("MyReservations", "Student", new { status = "Completed" })">
                             <span class="qcu-stat-num">@stats.Completed</span><span class="qcu-stat-label">Completed</span>
@@ -190,7 +190,7 @@
                 </div>
                 <a class="btn btn-outline-primary" href="@Url.Action("ChangePassword", "Account")"
                    onclick="return qcuConfirm(this, { tone: 'primary', title: 'Change your password?', message: 'You will be taken to the Change Password page.', confirmText: 'Continue' });">
-                    Change Password
+                    Change password
                 </a>
             </div>
         </div>

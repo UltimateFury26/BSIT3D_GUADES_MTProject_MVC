@@ -2720,32 +2720,40 @@ html.qcu-refreshing {
 
 /* ============================================================
    Library Booking Rules pop-up (Availability) + the same list on the Reserve page
+   Same frame as the .qcu-form-modal pop-ups.
    ============================================================ */
 .qcu-rules-modal .modal-content {
     border: 0;
-    border-radius: 16px;
-    box-shadow: 0 24px 60px rgba(15, 23, 42, .28);
-    overflow: hidden;
+    border-top: 4px solid var(--qcu-blue-mid);
+    border-radius: 14px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .3);
 }
 
 .qcu-rules-modal .modal-header {
-    background: var(--qcu-blue);
-    color: #fff;
-    border-bottom: 4px solid #f26a10;
+    border-bottom: 0;
+    padding: 16px 22px 8px;
 }
 
 .qcu-rules-modal .modal-title {
+    font-size: 1.25rem;
     font-weight: 700;
+    color: var(--qcu-blue);
 }
 
-.qcu-rules-modal .btn-close {
-    filter: invert(1) grayscale(1) brightness(2);
-    opacity: .9;
+.qcu-rules-modal .modal-body {
+    padding: 8px 22px 16px;
 }
 
 .qcu-rules-modal .modal-footer {
-    border-top: 0;
+    padding: 10px 18px 14px;
+    border-top: 1px solid #e6ebf1;
+    background: var(--qcu-card-soft);
+    border-radius: 0 0 14px 14px;
 }
+
+    .qcu-rules-modal .modal-footer .btn {
+        min-width: 110px;
+    }
 
 .qcu-rules-list {
     margin: 0;
@@ -4086,17 +4094,6 @@ td.qcu-pagenav-cell {
     margin-left: .45rem;
 }
 
-.qcu-dash-name {
-    line-height: 1.3;
-}
-
-.qcu-dash-id {
-    margin-top: 2px;
-    font-size: .8rem;
-    line-height: 1.2;
-    color: var(--qcu-muted, #6b7280);
-}
-
 .badge.is-tomorrow {
     background-color: var(--qcu-orange, #f26a0f) !important;
     color: #fff !important;
@@ -4492,47 +4489,6 @@ td.qcu-pagenav-cell {
     text-align: center;
 }
 
-/* Search bar on Students */
-.qcu-students-search {
-    max-width: 640px;
-}
-
-/* ---- Action button colours (these two tables) ---- */
-.qcu-students-table .btn-outline-primary,
-.qcu-admins-table .btn-outline-primary {
-    --bs-btn-color: var(--qcu-blue);
-    --bs-btn-border-color: var(--qcu-blue);
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: var(--qcu-blue);
-    --bs-btn-hover-border-color: var(--qcu-blue);
-    --bs-btn-active-color: #fff;
-    --bs-btn-active-bg: var(--qcu-blue-dark);
-    --bs-btn-active-border-color: var(--qcu-blue-dark);
-}
-
-.qcu-students-table .btn-outline-warning,
-.qcu-admins-table .btn-outline-warning {
-    --bs-btn-color: var(--qcu-orange-dark);
-    --bs-btn-border-color: var(--qcu-orange);
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: var(--qcu-orange);
-    --bs-btn-hover-border-color: var(--qcu-orange);
-    --bs-btn-active-color: #fff;
-    --bs-btn-active-bg: var(--qcu-orange-dark);
-    --bs-btn-active-border-color: var(--qcu-orange-dark);
-}
-
-.qcu-students-table .btn-outline-danger,
-.qcu-admins-table .btn-outline-danger {
-    --bs-btn-color: #b02a37;
-    --bs-btn-border-color: #b02a37;
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: #b02a37;
-    --bs-btn-hover-border-color: #b02a37;
-    --bs-btn-active-color: #fff;
-    --bs-btn-active-bg: #8f2230;
-    --bs-btn-active-border-color: #8f2230;
-}
 
 @media (max-width: 991px) {
     .qcu-students-table {
@@ -4577,28 +4533,6 @@ td.qcu-pagenav-cell {
     .qcu-student-foot > .btn:first-child {
         margin-right: auto;
     }
-
-.qcu-student-foot .btn-outline-warning {
-    --bs-btn-color: var(--qcu-orange-dark);
-    --bs-btn-border-color: var(--qcu-orange);
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: var(--qcu-orange);
-    --bs-btn-hover-border-color: var(--qcu-orange);
-    --bs-btn-active-color: #fff;
-    --bs-btn-active-bg: var(--qcu-orange-dark);
-    --bs-btn-active-border-color: var(--qcu-orange-dark);
-}
-
-.qcu-student-foot .btn-outline-danger {
-    --bs-btn-color: #b02a37;
-    --bs-btn-border-color: #b02a37;
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: #b02a37;
-    --bs-btn-hover-border-color: #b02a37;
-    --bs-btn-active-color: #fff;
-    --bs-btn-active-bg: #8f2230;
-    --bs-btn-active-border-color: #8f2230;
-}
 
 @media (max-width: 575px) {
     .qcu-student-foot > .btn:first-child {
@@ -5130,4 +5064,125 @@ td.qcu-pagenav-cell {
 .qcu-stu-dash-table > tbody > tr > td:nth-child(1),
 .qcu-stu-dash-table > tbody > tr > td:nth-child(5) {
     text-align: center;
+}
+
+/* =====================================================================
+   Standardisation pass 2
+   ===================================================================== */
+
+/* One button palette on every page: blue / grey / orange / red / green. */
+.btn-outline-primary {
+    --bs-btn-color: var(--qcu-blue);
+    --bs-btn-border-color: var(--qcu-blue);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--qcu-blue);
+    --bs-btn-hover-border-color: var(--qcu-blue);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--qcu-blue-dark);
+    --bs-btn-active-border-color: var(--qcu-blue-dark);
+    --bs-btn-disabled-color: var(--qcu-blue);
+    --bs-btn-disabled-border-color: var(--qcu-blue);
+}
+
+.btn-outline-warning {
+    --bs-btn-color: var(--qcu-orange-dark);
+    --bs-btn-border-color: var(--qcu-orange);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--qcu-orange);
+    --bs-btn-hover-border-color: var(--qcu-orange);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--qcu-orange-dark);
+    --bs-btn-active-border-color: var(--qcu-orange-dark);
+}
+
+.btn-outline-danger {
+    --bs-btn-color: #b02a37;
+    --bs-btn-border-color: #b02a37;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #b02a37;
+    --bs-btn-hover-border-color: #b02a37;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #8f2230;
+    --bs-btn-active-border-color: #8f2230;
+}
+
+.btn-warning {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--qcu-orange);
+    --bs-btn-border-color: var(--qcu-orange);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--qcu-orange-dark);
+    --bs-btn-hover-border-color: var(--qcu-orange-dark);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--qcu-orange-dark);
+    --bs-btn-active-border-color: var(--qcu-orange-dark);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--qcu-orange);
+    --bs-btn-disabled-border-color: var(--qcu-orange);
+}
+
+.btn-success:not(.qcu-approve) {
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--qcu-orange-dark);
+    --bs-btn-active-border-color: var(--qcu-orange-dark);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--qcu-orange);
+    --bs-btn-disabled-border-color: var(--qcu-orange);
+}
+
+.btn-danger {
+    --bs-btn-bg: #b02a37;
+    --bs-btn-border-color: #b02a37;
+    --bs-btn-hover-bg: #8f2230;
+    --bs-btn-hover-border-color: #8f2230;
+    --bs-btn-active-bg: #8f2230;
+    --bs-btn-active-border-color: #8f2230;
+}
+
+/* Row action buttons: same size and centred in every table. */
+.qcu-actions .btn,
+.qcu-rec-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 72px;
+    min-height: 32px;
+    margin: 0 !important;
+}
+
+.qcu-rec-actions {
+    justify-content: center;
+}
+
+.qcu-records-table > thead > tr > th:nth-child(7),
+.qcu-records-table > tbody > tr > td:nth-child(7),
+.qcu-myres-table > thead > tr > th:nth-child(6),
+.qcu-myres-table > tbody > tr > td:nth-child(6),
+.qcu-notif-table > thead > tr > th:nth-child(4),
+.qcu-notif-table > tbody > tr > td:nth-child(4),
+.qcu-checkin-waiting > thead > tr > th:nth-child(5),
+.qcu-checkin-waiting > tbody > tr > td:nth-child(5) {
+    text-align: center;
+}
+
+.qcu-records-table > tbody > tr > td:nth-child(2),
+.qcu-records-table > tbody > tr > td:nth-child(3) {
+    white-space: nowrap;
+}
+
+/* "Nothing to show" rows look the same in every table. */
+.qcu-admin-table > tbody > tr > td.qcu-empty-cell {
+    width: auto !important;
+    text-align: left !important;
+    white-space: normal !important;
+    color: #5b6b7b;
+}
+
+/* Printable reports previewed inside the Print pop-up. */
+.qcu-content-body .report {
+    overflow-x: auto;
+}
+
+.qcu-content-body .report.print-only {
+    display: block !important;
 }

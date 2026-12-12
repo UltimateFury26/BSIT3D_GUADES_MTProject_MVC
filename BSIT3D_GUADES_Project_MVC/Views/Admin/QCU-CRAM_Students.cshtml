@@ -14,7 +14,7 @@
     Layout = "~/Views/Shared/_QCU-CRAM_Layout.cshtml";
 
     bool isNew = Model.Edit == null || Model.Edit.StudentID <= 0;
-    string modalTitle = isNew ? "Add Student" : "Edit Student #" + Model.Edit.StudentID;
+    string modalTitle = isNew ? "Add student" : "Edit student #" + Model.Edit.StudentID;
 
     // Search text and page number travel in the URL (the UpdatePanel kept them in ViewState).
     string qParam = string.IsNullOrWhiteSpace(Model.Search) ? null : Model.Search;
@@ -61,19 +61,22 @@
         <h2>Students</h2>
         <p>Manage student accounts</p>
     </div>
-    <a class="btn btn-primary qcu-add-btn" href="@Url.Action("Students", new { edit = 0, q = qParam, sort = sortParam, dir = dirParam, page = pageParam })">+ Add Student</a>
+    <a class="btn btn-primary qcu-add-btn" href="@Url.Action("Students", new { edit = 0, q = qParam, sort = sortParam, dir = dirParam, page = pageParam })">+ Add student</a>
 </div>
 
-@* Search box sits under the heading, like the filter bar on Records *@
-<form method="get" action="@Url.Action("Students")" class="qcu-toolbar qcu-students-search mb-2">
+@* Search box sits under the heading: same toolbar as Check-In *@
+<form method="get" action="@Url.Action("Students")" class="qcu-toolbar row g-2 align-items-end mb-3">
     @if (sortParam != null)
     {
         <input type="hidden" name="sort" value="@Model.Sort" />
         <input type="hidden" name="dir" value="@Model.Dir" />
     }
-    <div class="input-group">
+    <div class="col-auto">
+        <label class="form-label" for="txtSearch">Search</label>
         <input type="text" id="txtSearch" name="q" class="form-control" maxlength="100" data-live-btn="btnSearch" autocomplete="off"
-               placeholder="Search by number, name, email, or program" value="@Model.Search" />
+               placeholder="Student number, name, email, or program" value="@Model.Search" />
+    </div>
+    <div class="col-auto">
         <button type="submit" id="btnSearch" class="btn btn-primary">Search</button>
         <a id="btnClearSearch" class="btn btn-outline-secondary" href="@Url.Action("Students")">Clear</a>
     </div>
@@ -89,7 +92,7 @@
         int lastShown = firstShown + Model.Rows.Count - 1;
         <text>Showing <strong>@firstShown&ndash;@lastShown</strong> of <strong>@Model.TotalRows</strong>
         student(s)@(string.IsNullOrWhiteSpace(Model.Search) ? "" : " matching \"" + Model.Search + "\"")
-        &middot; Page @pager.Page of @pager.TotalPages</text>
+        @if (pager.HasPages) { <text>&middot; Page @pager.Page of @pager.TotalPages</text> }</text>
     }
 </p>
 
@@ -97,8 +100,8 @@
     @if (Model.Rows.Count == 0)
     {
         @* GridView EmptyDataText: just the message, no header row *@
-        <table class="table table-bordered table-striped qcu-admin-table">
-            <tr><td>No students found.</td></tr>
+        <table class="table table-bordered table-striped align-middle qcu-admin-table">
+            <tr><td class="text-muted qcu-empty-cell">No students found.</td></tr>
         </table>
     }
     else
@@ -106,7 +109,7 @@
         <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-fixed-table qcu-students-table">
             <thead>
                 <tr>
-                    <th><a href="@sortUrl("StudentNumber")">Student No.@(arrow("StudentNumber"))</a></th>
+                    <th><a href="@sortUrl("StudentNumber")">ID / Student No.@(arrow("StudentNumber"))</a></th>
                     <th><a href="@sortUrl("Name")">Name@(arrow("Name"))</a></th>
                     <th><a href="@sortUrl("Email")">Email@(arrow("Email"))</a></th>
                     <th><a href="@sortUrl("Program")">Program@(arrow("Program"))</a></th>
@@ -148,7 +151,7 @@
     Title = modalTitle,
     Action = Url.Action("SaveStudent"),
     Error = Model.ModalError,
-    SubmitText = isNew ? "Add Student" : "Update Student",
+    SubmitText = isNew ? "Add student" : "Update student",
     SizeClass = "qcu-form-modal-lg",
     Needs = "#RequesterType|#StudentNumber|#LastName|#FirstName|#Email|#Program",
     CancelUrl = Url.Action("Students", new { q = qParam, sort = sortParam, dir = dirParam, page = pageParam }),
@@ -161,7 +164,7 @@
 
         <div class="row">
             <div class="col-md-6 mb-3">
-                <label class="form-label" for="RequesterType">Requester Type</label>
+                <label class="form-label" for="RequesterType">Requester type</label>
                 <select id="RequesterType" name="RequesterType" class="form-select">
                     @if (isNew) { <option value="">-- Select type --</option> }
                     @foreach (string t in typeChoices)
@@ -182,12 +185,12 @@
 
         <div class="row">
             <div class="col-md-5 mb-3">
-                <label class="form-label" for="LastName">Last Name</label>
+                <label class="form-label" for="LastName">Last name</label>
                 <input id="LastName" name="LastName" class="form-control" maxlength="60"
                        value="@(Model.Edit == null ? string.Empty : Model.Edit.LastName)" />
             </div>
             <div class="col-md-5 mb-3">
-                <label class="form-label" for="FirstName">First Name</label>
+                <label class="form-label" for="FirstName">First name</label>
                 <input id="FirstName" name="FirstName" class="form-control" maxlength="60"
                        value="@(Model.Edit == null ? string.Empty : Model.Edit.FirstName)" />
             </div>
@@ -239,7 +242,7 @@
              aria-labelledby="studentDetailTitle" tabindex="-1">
 
             <div class="qcu-form-head">
-                <div class="qcu-form-title" id="studentDetailTitle">Student Details</div>
+                <div class="qcu-form-title" id="studentDetailTitle">Student details</div>
                 <a class="qcu-form-close" href="@closeUrl" aria-label="Close">&times;</a>
             </div>
 
@@ -255,7 +258,7 @@
                         <table class="table table-sm table-bordered qcu-detail-table mb-0">
                             <tbody>
                                 <tr><th>ID / Student Number</th><td>@d.StudentNumber</td></tr>
-                                <tr><th>Full name</th><td>@d.FullName</td></tr>
+                                <tr><th>Name</th><td>@d.FullName</td></tr>
                                 <tr><th>Email</th><td>@d.Email</td></tr>
                                 <tr><th>Program</th><td>@d.Program</td></tr>
                                 <tr><th>Requester type</th><td>@d.RequesterType</td></tr>
@@ -268,7 +271,7 @@
                         <h6 class="qcu-subhead">Booking record</h6>
                         <table class="table table-sm table-bordered qcu-detail-table mb-0">
                             <tbody>
-                                <tr><th>No-shows</th><td><span class="badge @(d.NoShowCount > 0 ? "text-bg-warning" : "text-bg-secondary")">@d.NoShowCount</span></td></tr>
+                                <tr><th>Strikes</th><td><span class="badge @(d.NoShowCount > 0 ? "text-bg-warning" : "text-bg-secondary")">@d.NoShowCount</span></td></tr>
                                 <tr>
                                     <th>Restriction</th>
                                     <td>
@@ -318,7 +321,7 @@
                     <input type="hidden" name="sort" value="@Model.Sort" />
                     <input type="hidden" name="dir" value="@Model.Dir" />
                     <button type="submit" class="btn btn-outline-warning"
-                            onclick="return qcuConfirm(this, { tone: 'warning', title: 'Reset this password?', message: 'A new temporary password will be generated and shown on this page. The student uses it to sign in.', confirmText: 'Reset password' });">Reset Password</button>
+                            onclick="return qcuConfirm(this, { tone: 'warning', title: 'Reset this password?', message: 'A new temporary password will be generated and shown on this page. The student uses it to sign in.', confirmText: 'Reset password' });">Reset password</button>
                 </form>
 
                 <a class="btn btn-primary" href="@Url.Action("Students", new { edit = d.StudentID, q = qParam, sort = sortParam, dir = dirParam, page = pageParam })">Edit</a>

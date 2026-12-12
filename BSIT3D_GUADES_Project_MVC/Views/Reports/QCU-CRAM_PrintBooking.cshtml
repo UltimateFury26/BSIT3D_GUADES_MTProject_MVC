@@ -50,7 +50,7 @@
             <tr><td class="k">Email</td><td>@Model.Email</td></tr>
         </table>
 
-        <h5>Reservation Details</h5>
+        <h5>Reservation details</h5>
         <table class="kv">
             <tr><td class="k">Room</td><td>@Model.RoomName</td></tr>
             <tr><td class="k">Date</td><td>@Model.ReservationDate.ToString("dddd, MMMM d, yyyy", inv)</td></tr>
@@ -61,7 +61,7 @@
             <tr><td class="k">Checked in at</td><td>@(Model.CheckedInAt.HasValue ? Model.CheckedInAt.Value.ToString("MMM d, yyyy h:mm tt", inv) : "\u2014")</td></tr>
         </table>
 
-        <h5>Group Members</h5>
+        <h5>Group members</h5>
         @if (Model.Members == null || Model.Members.Count == 0)
         {
             <p class="text-muted">No member names on file.</p>
@@ -69,7 +69,7 @@
         else
         {
             <table class="grid">
-                <thead><tr><th style="width:50px">No.</th><th>Name (Last, First MI)</th></tr></thead>
+                <thead><tr><th style="width:50px">No.</th><th>Name</th></tr></thead>
                 <tbody>
                     @for (int i = 0; i < Model.Members.Count; i++)
                     {
@@ -79,7 +79,7 @@
             </table>
         }
 
-        <h5>Status History</h5>
+        <h5>Status history</h5>
         @if (Model.History == null || Model.History.Count == 0)
         {
             <p class="text-muted">No status changes recorded.</p>
@@ -95,7 +95,7 @@
                             <td>@h.ChangedAt.ToString("MMM d, yyyy h:mm tt", inv)</td>
                             <td>@((string.IsNullOrEmpty(h.OldStatus) ? "New" : statusLabel(h.OldStatus)) + " \u2192 " + statusLabel(h.NewStatus))</td>
                             <td>@h.ChangedByText</td>
-                            <td>@h.Notes</td>
+                            <td>@(string.IsNullOrEmpty(h.Notes) ? "\u2014" : h.Notes)</td>
                         </tr>
                     }
                 </tbody>

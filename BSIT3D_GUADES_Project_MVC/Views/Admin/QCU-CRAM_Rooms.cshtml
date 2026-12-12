@@ -12,7 +12,7 @@
     Layout = "~/Views/Shared/_QCU-CRAM_Layout.cshtml";
 
     bool isNew = Model.Edit == null || Model.Edit.RoomID <= 0;
-    string modalTitle = isNew ? "Add Room" : "Edit Room #" + Model.Edit.RoomID;
+    string modalTitle = isNew ? "Add room" : "Edit room #" + Model.Edit.RoomID;
 
     List<string> nameErrors = Model.Edit == null ? new List<string>() : Model.Edit.NameErrors;
     List<string> minErrors = Model.Edit == null ? new List<string>() : Model.Edit.MinErrors;
@@ -24,22 +24,22 @@
         <h2>Rooms</h2>
         <p>Collaboration rooms available for booking</p>
     </div>
-    <a class="btn btn-primary qcu-add-btn" href="@Url.Action("Rooms", new { edit = 0 })">+ Add Room</a>
+    <a class="btn btn-primary qcu-add-btn" href="@Url.Action("Rooms", new { edit = 0 })">+ Add room</a>
 </div>
 
 <div class="table-responsive">
     @if (Model.Rows.Count == 0)
     {
         @* GridView EmptyDataText: just the message, no header row *@
-        <table class="table table-bordered table-striped qcu-admin-table">
-            <tr><td>No rooms yet. Click &quot;+ Add Room&quot; to create one.</td></tr>
+        <table class="table table-bordered table-striped align-middle qcu-admin-table">
+            <tr><td class="text-muted qcu-empty-cell">No rooms yet. Click &quot;+ Add room&quot; to create one.</td></tr>
         </table>
     }
     else
     {
     <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-fixed-table qcu-rooms-table">
         <thead>
-            <tr><th>ID</th><th>Room Name</th><th>Min Capacity</th><th>Max Capacity</th><th>Status</th><th>Reservations</th><th>Actions</th></tr>
+            <tr><th>ID</th><th>Room name</th><th>Min capacity</th><th>Max capacity</th><th>Status</th><th>Reservations</th><th>Actions</th></tr>
         </thead>
         <tbody>
             @foreach (var row in Model.Rows)
@@ -90,14 +90,14 @@
     Title = modalTitle,
     Action = Url.Action("SaveRoom"),
     Error = Model.ModalError,
-    SubmitText = isNew ? "Add Room" : "Update Room",
+    SubmitText = isNew ? "Add room" : "Update room",
     Needs = "#RoomName|#MinCapacity|#MaxCapacity",
     CancelUrl = Url.Action("Rooms"),
     Body = @<text>
         <input type="hidden" name="RoomID" value="@(isNew ? 0 : Model.Edit.RoomID)" />
 
         <div class="mb-3">
-            <label class="form-label" for="RoomName">Room Name</label>
+            <label class="form-label" for="RoomName">Room name</label>
             <input id="RoomName" name="RoomName" class="form-control" maxlength="50" autocomplete="off"
                    value="@(Model.Edit == null ? string.Empty : Model.Edit.RoomName)" />
             @foreach (string m in nameErrors) { <span class="text-danger">@m</span> }
@@ -105,13 +105,13 @@
 
         <div class="row">
             <div class="col-6 mb-3">
-                <label class="form-label" for="MinCapacity">Min Capacity</label>
+                <label class="form-label" for="MinCapacity">Min capacity</label>
                 <input id="MinCapacity" name="MinCapacity" class="form-control" maxlength="3" autocomplete="off"
                        value="@(Model.Edit == null ? "5" : Model.Edit.MinCapacity)" />
                 @foreach (string m in minErrors) { <span class="text-danger">@m</span> }
             </div>
             <div class="col-6 mb-3">
-                <label class="form-label" for="MaxCapacity">Max Capacity</label>
+                <label class="form-label" for="MaxCapacity">Max capacity</label>
                 <input id="MaxCapacity" name="MaxCapacity" class="form-control" maxlength="3" autocomplete="off"
                        value="@(Model.Edit == null ? "10" : Model.Edit.MaxCapacity)" />
                 @foreach (string m in maxErrors) { <span class="text-danger">@m</span> }

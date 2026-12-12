@@ -182,9 +182,9 @@
             <h6 class="qcu-subhead">Clean up</h6>
             <p class="small text-muted">Removes the sample data only. Real students and their bookings are kept.</p>
             <div class="qcu-dev-actions">
-                <button type="submit" formaction="@Url.Action("ClearSampleReservations", "AdminSetup")" class="btn btn-outline-secondary"
-                        onclick="return qcuConfirm(this, { tone: 'warning', title: 'Clear sample reservations?', message: 'Every SAMPLE reservation is deleted. Your own bookings are kept.', confirmText: 'Clear' });">Clear sample reservations</button>
-                <button type="submit" formaction="@Url.Action("DeleteSampleStudents", "AdminSetup")" class="btn btn-outline-secondary"
+                <button type="submit" formaction="@Url.Action("ClearSampleReservations", "AdminSetup")" class="btn btn-outline-danger"
+                        onclick="return qcuConfirm(this, { tone: 'danger', title: 'Clear sample reservations?', message: 'Every SAMPLE reservation is deleted. Your own bookings are kept.', confirmText: 'Clear' });">Clear sample reservations</button>
+                <button type="submit" formaction="@Url.Action("DeleteSampleStudents", "AdminSetup")" class="btn btn-outline-danger"
                         onclick="return qcuConfirm(this, { tone: 'danger', title: 'Delete sample students?', message: 'Every SAMPLE student and everything that belongs to them is deleted.', confirmText: 'Delete' });">Delete sample students and their data</button>
             </div>
         </div>

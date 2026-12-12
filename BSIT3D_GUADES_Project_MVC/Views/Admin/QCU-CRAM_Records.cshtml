@@ -79,7 +79,7 @@
 </div>
 
 <form method="get" action="@Url.Action("Index", "AdminRecords")" class="qcu-toolbar mb-3">
-    <div class="row g-3">
+    <div class="row g-2 align-items-end">
         <div class="col-md-3">
             <label class="form-label" for="txtFrom">From date</label>
             <input class="form-control" type="date" id="txtFrom" name="from" value="@fromText" data-live-btn="btnFilter" />
@@ -119,13 +119,13 @@
         <div class="col-md-4">
             <label class="form-label" for="txtStudent">Student (name or number)</label>
             <input class="form-control" type="text" id="txtStudent" name="q" value="@f.Search" data-live-btn="btnFilter"
-                   maxlength="100" autocomplete="off" placeholder="e.g. Santos or 24-00123" />
+                   maxlength="100" autocomplete="off" placeholder="e.g. Santos or 24-0012" />
         </div>
         <div class="col-md-4 d-flex align-items-end flex-wrap gap-2">
             <input type="hidden" name="sort" value="@f.Sort" />
             <input type="hidden" name="dir" value="@f.Dir" />
 
-            <button type="submit" id="btnFilter" class="btn btn-primary">Apply Filters</button>
+            <button type="submit" id="btnFilter" class="btn btn-primary">Apply</button>
             <a class="btn btn-outline-secondary" href="@Url.Action("Index", "AdminRecords")">Clear</a>
             <a class="btn btn-success"
                href="@Url.Action("ExportCsv", "AdminRecords", new {
@@ -158,29 +158,32 @@
             int lastShown = firstShown + Model.Rows.Count - 1;
             <text>Showing <strong>@firstShown&ndash;@lastShown</strong> of <strong>@Model.TotalRows</strong>
             reservation(s)@(f.HasFilters ? " matching the filters" : "")
-            &middot; Page @Model.Pager.Page of @Model.Pager.TotalPages</text>
+            @if (Model.Pager.HasPages) { <text>&middot; Page @Model.Pager.Page of @Model.Pager.TotalPages</text> }</text>
         }
     }
 </p>
 
 <div class="table-responsive">
     <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-records-table">
-        <thead>
-            <tr>
-                <th><a href="@sortUrl("ReservationID")">#@(arrow("ReservationID"))</a></th>
-                <th><a href="@sortUrl("ReservationDate")">Date@(arrow("ReservationDate"))</a></th>
-                <th><a href="@sortUrl("StartTime")">Time@(arrow("StartTime"))</a></th>
-                <th><a href="@sortUrl("RoomName")">Room@(arrow("RoomName"))</a></th>
-                <th><a href="@sortUrl("Requester")">Requester@(arrow("Requester"))</a></th>
-                <th><a href="@sortUrl("Status")">Status@(arrow("Status"))</a></th>
-                <th>Actions</th>
-            </tr>
-        </thead>
+        @if (Model.Rows.Count > 0)
+        {
+            <thead>
+                <tr>
+                    <th><a href="@sortUrl("ReservationID")">#@(arrow("ReservationID"))</a></th>
+                    <th><a href="@sortUrl("ReservationDate")">Date@(arrow("ReservationDate"))</a></th>
+                    <th><a href="@sortUrl("StartTime")">Time@(arrow("StartTime"))</a></th>
+                    <th><a href="@sortUrl("RoomName")">Room@(arrow("RoomName"))</a></th>
+                    <th><a href="@sortUrl("Requester")">Requester@(arrow("Requester"))</a></th>
+                    <th><a href="@sortUrl("Status")">Status@(arrow("Status"))</a></th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+        }
         <tbody>
             @if (Model.Rows.Count == 0)
             {
                 <tr>
-                    <td colspan="7" class="text-muted">No reservations match these filters.</td>
+                    <td colspan="7" class="text-muted qcu-empty-cell">No reservations match these filters.</td>
                 </tr>
             }
             else
@@ -231,9 +234,9 @@
 
             <div class="qcu-form-foot">
                 <a class="btn btn-outline-secondary" href="@closeUrl">Close</a>
-                <a class="btn btn-primary" data-qcu-load="1"
-                   data-qcu-load-title="Reservation #@Model.Detail.ReservationID report"
-                   href="@Url.Action("PrintBooking", "Reports", new { id = Model.Detail.ReservationID })">Printable report</a>
+                <a class="btn btn-success" data-qcu-load="1"
+                   data-qcu-load-title="Reservation #@Model.Detail.ReservationID"
+                   href="@Url.Action("PrintBooking", "Reports", new { id = Model.Detail.ReservationID })">Print</a>
             </div>
         </div>
     </div>

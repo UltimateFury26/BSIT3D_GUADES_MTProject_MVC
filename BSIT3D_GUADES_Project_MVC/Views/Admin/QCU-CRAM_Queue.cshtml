@@ -82,7 +82,7 @@
 </div>
 
 <h5 class="qcu-subhead" id="pending">Pending requests</h5>
-<p>
+<p class="text-muted qcu-records-count">
     @if (Model.Pending.Count > 0)
     {
         <text>Showing <strong>@(((pendingPage - 1) * pageSize) + 1)&ndash;@(((pendingPage - 1) * pageSize) + pendingRows.Count)</strong>
@@ -99,7 +99,7 @@
     <div class="table-responsive">
         <table class="table table-bordered table-striped align-middle qcu-admin-table">
             <tbody>
-                <tr><td colspan="6">No pending requests. All caught up.</td></tr>
+                <tr><td colspan="6" class="text-muted qcu-empty-cell">No pending requests. All caught up.</td></tr>
             </tbody>
         </table>
     </div>
@@ -123,8 +123,14 @@ else
             {
                 <tr>
                     <td>@row.ReservationID</td>
-                    <td>@row.CreatedAt.ToString("MMM d, h:mm tt", inv)</td>
-                    <td>@row.Requester</td>
+                    <td>@row.CreatedAt.ToString("MMM d, yyyy h:mm tt", inv)</td>
+                    <td>
+                        <strong>@row.Requester</strong><br />
+                        <small>
+                            @(row.StudentNumber + " | " + row.RequesterType + " | " + row.Program)
+                            <br />Strikes: @row.NoShowCount
+                        </small>
+                    </td>
                     <td>@row.RoomName</td>
                     <td>
                         @row.ReservationDate.ToString("ddd, MMM d, yyyy", inv)<br />
@@ -251,7 +257,7 @@ else
                 </div>
 
                 <div class="qcu-form-foot">
-                    <a class="btn btn-outline-secondary" href="@qUrl(null, null)" data-qcu-close>Close</a>
+                    <a class="btn btn-outline-secondary" href="@qUrl(null, null)" data-qcu-close>Cancel</a>
                     <button type="submit" class="btn btn-warning"
                             data-qcu-needs="#ddlTarget|#txtReassignReason"
                             data-qcu-needs-hint="Choose the new room and time, and enter a reason, first."
@@ -266,7 +272,7 @@ else
 
 @* ===== Upcoming approved bookings (reassign candidates) ===== *@
 <h5 class="qcu-subhead mt-5" id="upcoming">Upcoming approved bookings</h5>
-<p class="text-muted small">
+<p class="text-muted qcu-records-count">
     Approved or reassigned bookings whose slot has not started yet.
     @if (Model.Upcoming.Count > 0)
     {
@@ -294,7 +300,7 @@ else
         <tbody>
             @if (Model.Upcoming.Count == 0)
             {
-                <tr><td colspan="7">No upcoming approved bookings.</td></tr>
+                <tr><td colspan="7" class="text-muted qcu-empty-cell">No upcoming approved bookings.</td></tr>
             }
             else
             {

@@ -61,7 +61,7 @@
                     <circle cx="12" cy="12" r="10" />
                     <line x1="12" y1="11" x2="12" y2="17" />
                     <line x1="12" y1="7.5" x2="12.01" y2="7.5" />
-                </svg>Booking Rules
+                </svg>Booking rules
             </button>
         </div>
     </div>
@@ -182,14 +182,14 @@ else
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="rulesModalTitle">Library Booking Rules</h5>
+                <h5 class="modal-title" id="rulesModalTitle">Library booking rules</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 @Html.Raw(Model.RulesHtml ?? string.Empty)
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Got it</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>

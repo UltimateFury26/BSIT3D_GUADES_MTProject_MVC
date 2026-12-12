@@ -66,7 +66,7 @@
                     <th>Requester</th>
                     <th>Members</th>
                     <th>State</th>
-                    <th>Action</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
         }
@@ -74,7 +74,7 @@
             @if (Model.Waiting.Count == 0)
             {
                 <tr>
-                    <td colspan="6">No approved bookings are waiting for check-in.</td>
+                    <td colspan="6" class="text-muted qcu-empty-cell">No approved bookings are waiting for check-in.</td>
                 </tr>
             }
             else
@@ -115,7 +115,7 @@
                                     <input type="hidden" name="q" value="@Model.Search" />
                                     <button type="submit" class="btn btn-sm btn-outline-success"
                                             onclick="return qcuConfirm(this, { tone: 'success', title: 'Confirm check-in?', message: 'Verify the physical QCID of all members before you continue. The check-in time is recorded.', confirmText: 'Confirm check-in', requireCheck: 'I have verified the physical QCID of every member.' });">
-                                        Confirm Check-In
+                                        Confirm check-in
                                     </button>
                                 </form>
                             }
@@ -133,7 +133,7 @@
 <div class="table-responsive">
     <table class="table table-bordered table-striped align-middle qcu-admin-table">
         <tbody>
-            <tr><td>Nobody has checked in yet today.</td></tr>
+            <tr><td class="text-muted qcu-empty-cell">Nobody has checked in yet today.</td></tr>
         </tbody>
     </table>
 </div>

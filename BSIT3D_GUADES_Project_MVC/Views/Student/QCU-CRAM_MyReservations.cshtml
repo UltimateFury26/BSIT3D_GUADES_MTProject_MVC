@@ -44,7 +44,7 @@
                 <option value="" selected="@(string.IsNullOrWhiteSpace(Model.StatusFilter) ? "selected" : null)">All statuses</option>
                 @foreach (var status in Model.StatusChoices)
                 {
-                    <option value="@status" selected="@(status == Model.StatusFilter ? "selected" : null)">@status</option>
+                    <option value="@status" selected="@(status == Model.StatusFilter ? "selected" : null)">@(status == "CheckedIn" ? "Checked In" : status)</option>
                 }
             </select>
         </form>
@@ -74,7 +74,7 @@
         <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-myres-table">
             <tbody>
                 <tr>
-                    <td class="text-muted">You have no reservations to show.</td>
+                    <td class="text-muted qcu-empty-cell">You have no reservations to show.</td>
                 </tr>
             </tbody>
         </table>
@@ -103,7 +103,7 @@
                         <td>@row.DateLabel</td>
                         <td>@item.SlotLabel</td>
                         <td>@item.RoomName</td>
-                        <td><span class="badge @row.BadgeCss">@row.StatusLabel</span></td>
+                        <td>@Html.Partial("_QCU-CRAM_StatusBadge", item.Status)</td>
                         <td class="qcu-rec-actions-cell">
                             <div class="qcu-rec-actions">
                                 <a class="btn btn-sm btn-outline-primary"
@@ -152,9 +152,9 @@
 
             <div class="qcu-form-foot">
                 <a class="btn btn-outline-secondary" href="@closeUrl">Close</a>
-                <a class="btn btn-primary" data-qcu-load="1"
-                   data-qcu-load-title="Reservation #@Model.Detail.ReservationID report"
-                   href="@Url.Action("PrintBooking", "Reports", new { id = Model.Detail.ReservationID })">Printable report</a>
+                <a class="btn btn-success" data-qcu-load="1"
+                   data-qcu-load-title="Reservation #@Model.Detail.ReservationID"
+                   href="@Url.Action("PrintBooking", "Reports", new { id = Model.Detail.ReservationID })">Print</a>
             </div>
         </div>
     </div>

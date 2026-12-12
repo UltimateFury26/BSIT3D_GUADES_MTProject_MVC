@@ -210,9 +210,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
                     badgeCss = "is-tomorrow";
                 }
 
-                string mi = row.MI;
-                string name = row.StudentName +
-                              (string.IsNullOrWhiteSpace(mi) ? "" : " " + mi.TrimEnd('.') + ".");
+                string name = AppendMI(row.StudentName, row.MI);
 
                 vm.Upcoming.Add(new QCUCRAMUpcomingRow
                 {
@@ -301,15 +299,14 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
             QCUCRAM_Student student;
             if (info != null && map.TryGetValue(info.StudentId, out student))
             {
-                detail.RequesterName = StudentName(student);
+                detail.RequesterName = FullName(student);
             }
 
             List<QCUCRAM_ReservationMember> members = _reservations.GetMembers(reservationId).ToList();
             for (int i = 0; i < members.Count && i < detail.Members.Count; i++)
             {
                 QCUCRAM_ReservationMember m = members[i];
-                detail.Members[i].FullName = m.LastName + ", " + m.FirstName +
-                                             (string.IsNullOrWhiteSpace(m.MI) ? "" : " " + m.MI);
+                detail.Members[i].FullName = JoinName(m.LastName, m.FirstName, m.MI);
             }
         }
 
@@ -336,9 +333,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
             QCUCRAM_Student student;
             map.TryGetValue(row.StudentId, out student);
 
-            string mi = student == null ? null : student.MI;
-            string name = row.StudentName +
-                          (string.IsNullOrWhiteSpace(mi) ? "" : " " + mi);
+            string name = AppendMI(row.StudentName, student == null ? null : student.MI);
 
             bool overdue = row.ReservationDate.Date.Add(row.StartTime) <= now;
 
@@ -589,9 +584,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
 
             foreach (QCUCRAM_ReservationMember m in _reservations.GetMembersForDate(today))
             {
-                string mi = m.MI;
-                string memberName = m.LastName + ", " + m.FirstName +
-                                    (string.IsNullOrWhiteSpace(mi) ? "" : " " + mi);
+                string memberName = JoinName(m.LastName, m.FirstName, m.MI);
 
                 List<string> list;
                 if (!memberMap.TryGetValue(m.ReservationID, out list))
@@ -625,10 +618,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
                 QCUCRAM_Student student;
                 map.TryGetValue(row.StudentId, out student);
 
-                // CheckIn.aspx.cs RequesterHtml: MI appended exactly as stored.
-                string mi = student == null ? null : student.MI;
-                string name = row.StudentName +
-                              (string.IsNullOrWhiteSpace(mi) ? "" : " " + mi);
+                string name = AppendMI(row.StudentName, student == null ? null : student.MI);
 
                 // CheckIn.aspx.cs applied the search to the waiting grid only; the
                 // "Checked in today" grid (BindCheckedIn) was never filtered.
@@ -778,7 +768,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
             {
                 Threshold = threshold,
                 RestrictionDays = days,
-                PrintedAtText = now.ToString("MMMM d, yyyy h:mm tt", Inv)
+                PrintedAtText = now.ToString("MMM d, yyyy h:mm tt", Inv)
             };
 
             vm.RuleText = "Rule: <strong>" + threshold + "</strong> forfeited booking(s) restrict a student " +
@@ -854,7 +844,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
                     StudentHtml = StudentHtml(student),
                     StrikesText = student.NoShowCount + " of " + threshold,
                     LastText = lastForfeited.TryGetValue(student.StudentID, out forfeited)
-                        ? forfeited.ToString("MMM d, yyyy", Inv)
+                        ? forfeited.ToString("ddd, MMM d, yyyy", Inv)
                         : "-"
                 });
             }
@@ -879,7 +869,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
                     vm.LiftId = liftId;
                     vm.LiftOpen = true;
                     vm.LiftInfo = "<p class=\"mb-0\">You are about to lift the restriction of <strong>" +
-                                  HttpUtility.HtmlEncode(StudentName(student)) + "</strong> (" +
+                                  HttpUtility.HtmlEncode(FullName(student)) + "</strong> (" +
                                   HttpUtility.HtmlEncode(student.StudentNumber ?? string.Empty) + "), who has " +
                                   student.NoShowCount + " strike(s) and is restricted " +
                                   HttpUtility.HtmlEncode(until) + ".</p>";
@@ -1001,7 +991,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
             foreach (QCUCRAM_Room room in _content.GetRooms())
             {
                 // Records.aspx.cs marked retired rooms so they are not mistaken for open ones.
-                string label = room.RoomName + (room.IsActive ? string.Empty : " (inactive)");
+                string label = room.RoomName + (room.IsActive ? string.Empty : " (disabled)");
                 vm.RoomOptions.Add(new KeyValuePair<string, string>(
                     room.RoomID.ToString(Inv), label));
             }
@@ -1399,15 +1389,10 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
             return JoinName(student.LastName, student.FirstName, student.MI);
         }
 
-        /// <summary>
-        /// Restrictions.aspx.cs: LastName + ", " + FirstName + (MI ? " " + mi : "").
-        /// The MI is appended exactly as stored - no trim, no trailing period.
-        /// </summary>
-        private static string StudentName(QCUCRAM_Student student)
+        /// <summary>Appends the middle initial as "M." to a "Last, First" name.</summary>
+        private static string AppendMI(string name, string mi)
         {
-            string name = (student.LastName ?? string.Empty) + ", " + (student.FirstName ?? string.Empty);
-
-            return string.IsNullOrWhiteSpace(student.MI) ? name : name + " " + student.MI;
+            return string.IsNullOrWhiteSpace(mi) ? name : name + " " + mi.Trim().TrimEnd('.') + ".";
         }
 
         /// <summary>
@@ -1416,7 +1401,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Services
         /// </summary>
         private static string StudentHtml(QCUCRAM_Student student)
         {
-            return "<strong>" + HttpUtility.HtmlEncode(StudentName(student)) + "</strong><br /><small>" +
+            return "<strong>" + HttpUtility.HtmlEncode(FullName(student)) + "</strong><br /><small>" +
                    HttpUtility.HtmlEncode((student.StudentNumber ?? string.Empty) + " | " +
                                           (student.RequesterType ?? string.Empty) + " | " +
                                           (student.Program ?? string.Empty)) + "</small>";
