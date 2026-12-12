@@ -43,7 +43,13 @@
 
 @if (Model.Pending.Count == 0)
 {
-    <div class="alert alert-secondary py-2 mb-3">No pending requests. All caught up.</div>
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped align-middle qcu-admin-table">
+            <tbody>
+                <tr><td colspan="9">No pending requests. All caught up.</td></tr>
+            </tbody>
+        </table>
+    </div>
 }
 else
 {
