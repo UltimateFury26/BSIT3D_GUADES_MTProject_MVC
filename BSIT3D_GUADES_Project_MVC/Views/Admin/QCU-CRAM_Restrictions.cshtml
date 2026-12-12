@@ -58,7 +58,7 @@
 
 <h5 class="qcu-subhead">Currently restricted students</h5>
 <div class="table-responsive">
-    <table class="table table-bordered table-striped align-middle qcu-admin-table">
+    <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-restrict-table qcu-restrict-current">
         @if (Model.Restricted.Count > 0)
         {
             <thead>
@@ -87,7 +87,7 @@
                         <td>@s.RemainingText</td>
                         <td class="no-print qcu-actions-cell">
                             <div class="qcu-actions">
-                                <a class="btn btn-sm btn-outline-danger"
+                                <a class="btn btn-sm btn-success qcu-approve"
                                    href="@Url.Action("Restrictions", "Admin", new { lift = s.StudentID })">Lift now</a>
                             </div>
                         </td>
@@ -122,7 +122,7 @@
 
         <div class="qcu-form-foot">
             <a class="btn btn-outline-secondary" href="@Url.Action("Restrictions", "Admin")">Cancel</a>
-            <button type="submit" class="btn btn-danger"
+            <button type="submit" class="btn btn-success qcu-approve"
                     onclick="return qcuConfirm(this, { tone: 'warning', title: 'Lift this restriction?', message: 'The student strike count resets to 0 and they are notified that they can book again.', confirmText: 'Lift restriction' });">
                 Confirm - lift restriction
             </button>
@@ -133,7 +133,7 @@
 <h5 class="qcu-subhead mt-5">One strike away</h5>
 <p class="text-muted small">Students who are not restricted but will be after their next forfeited booking.</p>
 <div class="table-responsive">
-    <table class="table table-bordered table-striped align-middle qcu-admin-table">
+    <table class="table table-bordered table-striped align-middle qcu-admin-table qcu-restrict-table qcu-restrict-warning">
         @if (Model.Warnings.Count > 0)
         {
             <thead>

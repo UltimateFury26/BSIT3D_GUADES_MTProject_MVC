@@ -4275,3 +4275,60 @@ td.qcu-pagenav-cell {
         width: 100%;
     }
 }
+
+
+/* =====================================================================
+   Restrictions tables: fixed column widths that add up to 100%, headings
+   on the same baseline as the cells, short columns centred.
+   ===================================================================== */
+.qcu-restrict-table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+.qcu-restrict-table > thead > tr > th {
+    white-space: nowrap;
+    vertical-align: middle;
+    text-align: left;
+}
+
+.qcu-restrict-table > tbody > tr > td {
+    vertical-align: middle;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.qcu-restrict-table .qcu-actions-cell {
+    min-width: 0;
+}
+
+.qcu-restrict-table .qcu-actions {
+    justify-content: center;
+}
+
+/* Currently restricted: Student | Strikes | Restricted until | Time remaining | Action */
+.qcu-restrict-current > thead > tr > th:nth-child(1) { width: 36%; }
+.qcu-restrict-current > thead > tr > th:nth-child(2) { width: 10%; }
+.qcu-restrict-current > thead > tr > th:nth-child(3) { width: 21%; }
+.qcu-restrict-current > thead > tr > th:nth-child(4) { width: 18%; }
+.qcu-restrict-current > thead > tr > th:nth-child(5) { width: 15%; }
+
+/* One strike away: Student | Strikes | Last forfeited booking */
+.qcu-restrict-warning > thead > tr > th:nth-child(1) { width: 46%; }
+.qcu-restrict-warning > thead > tr > th:nth-child(2) { width: 20%; }
+.qcu-restrict-warning > thead > tr > th:nth-child(3) { width: 34%; }
+
+/* Strikes (2) centred in both tables; Action (5) centred in the first */
+.qcu-restrict-table > thead > tr > th:nth-child(2),
+.qcu-restrict-table > tbody > tr > td:nth-child(2),
+.qcu-restrict-current > thead > tr > th:nth-child(5),
+.qcu-restrict-current > tbody > tr > td:nth-child(5) {
+    text-align: center;
+}
+
+@media (max-width: 991px) {
+    .qcu-restrict-table {
+        table-layout: auto;
+        min-width: 680px;
+    }
+}
