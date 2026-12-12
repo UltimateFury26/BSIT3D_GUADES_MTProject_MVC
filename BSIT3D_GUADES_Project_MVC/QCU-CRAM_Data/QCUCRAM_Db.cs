@@ -29,6 +29,10 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         {
             if (context == null) { throw new ArgumentNullException("context"); }
             _context = context;
+
+            // As in FTQuiz2: the view models and database constraints validate, so a bad value
+            // surfaces as a SqlException (which callers already handle), same as the old SQL did.
+            _context.Configuration.ValidateOnSaveEnabled = false;
         }
 
         public QCUCRAMContext Context { get { return _context; } }
@@ -88,6 +92,25 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
                 if (inner == null) { throw; }
                 ExceptionDispatchInfo.Capture(inner).Throw();
                 throw;
+            }
+        }
+
+        /// <summary>
+        /// SaveChanges with the same exception parity: callers still catch SqlException.
+        /// Entries are detached afterwards so a failed save is never retried and later reads are fresh.
+        /// </summary>
+        public int Save()
+        {
+            try
+            {
+                return Run(() => _context.SaveChanges());
+            }
+            finally
+            {
+                foreach (var entry in _context.ChangeTracker.Entries().ToList())
+                {
+                    entry.State = System.Data.Entity.EntityState.Detached;
+                }
             }
         }
 

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Data.Entity;
+using System.Linq;
 using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
@@ -31,6 +33,9 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         /// would only come back to the pool on finalisation - a slow leak under load.
         /// DbContext.Dispose is idempotent, so disposing an injected db twice is safe.
         /// </summary>
+        // Same statuses as QCUCRAM_Status.FreeListSql, as an array LINQ can translate to IN (...).
+        private static readonly string[] FreeStatuses = { "Declined", "Cancelled", "Forfeited" };
+
         public void Dispose()
         {
             if (_db != null) { _db.Dispose(); }
@@ -40,19 +45,16 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         //  Rooms
         // =================================================================
 
-        private const string SelectRoom =
-            @"SELECT RoomID, RoomName, MinCapacity, MaxCapacity, IsActive FROM Rooms";
-
         public List<QCUCRAM_Room> GetRooms(bool activeOnly = false)
         {
-            string sql = SelectRoom + (activeOnly ? " WHERE IsActive = 1" : "") + " ORDER BY RoomName";
-            return _db.Query<QCUCRAM_Room>(sql);
+            var query = _db.Context.Rooms.AsNoTracking().AsQueryable();
+            if (activeOnly) { query = query.Where(r => r.IsActive); }
+            return query.OrderBy(r => r.RoomName).ToList();
         }
 
         public QCUCRAM_Room GetRoom(int roomId)
         {
-            return _db.QueryFirstOrDefault<QCUCRAM_Room>(
-                SelectRoom + " WHERE RoomID = @id", QCUCRAM_Db.P("@id", roomId));
+            return _db.Context.Rooms.AsNoTracking().FirstOrDefault(r => r.RoomID == roomId);
         }
 
         /// <summary>0 = OK, 1 = name taken, 3 = invalid input. newId is set on success.</summary>
@@ -63,24 +65,18 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
 
             if (name.Length == 0 || name.Length > 50) { return 3; }
             if (minCapacity < 1 || maxCapacity < minCapacity) { return 3; }
-
-            if (_db.Any("SELECT COUNT(*) AS Total FROM Rooms WHERE RoomName = @n",
-                        QCUCRAM_Db.P("@n", name)))
-            {
-                return 1;
-            }
+            if (_db.Context.Rooms.Any(r => r.RoomName == name)) { return 1; }
 
             try
             {
-                QCUCRAM_NewIdResult row = _db.QuerySingle<QCUCRAM_NewIdResult>(
-                    @"INSERT INTO Rooms (RoomName, MinCapacity, MaxCapacity, IsActive)
-                      OUTPUT INSERTED.RoomID AS NewId
-                      VALUES (@n, @min, @max, 1)",
-                    QCUCRAM_Db.P("@n", name),
-                    QCUCRAM_Db.P("@min", minCapacity),
-                    QCUCRAM_Db.P("@max", maxCapacity));
+                var room = new QCUCRAM_Room
+                {
+                    RoomName = name, MinCapacity = minCapacity, MaxCapacity = maxCapacity, IsActive = true
+                };
+                _db.Context.Rooms.Add(room);
+                _db.Save();
 
-                newId = row.NewId;
+                newId = room.RoomID;
                 return 0;
             }
             catch (SqlException ex)
@@ -97,39 +93,39 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
 
             if (name.Length == 0 || name.Length > 50) { return 3; }
             if (minCapacity < 1 || maxCapacity < minCapacity) { return 3; }
-            if (GetRoom(roomId) == null) { return 2; }
 
-            bool taken = _db.Any(
-                "SELECT COUNT(*) AS Total FROM Rooms WHERE RoomName = @n AND RoomID <> @id",
-                QCUCRAM_Db.P("@n", name), QCUCRAM_Db.P("@id", roomId));
-            if (taken) { return 1; }
+            var room = _db.Context.Rooms.FirstOrDefault(r => r.RoomID == roomId);
+            if (room == null) { return 2; }
+            if (_db.Context.Rooms.Any(r => r.RoomName == name && r.RoomID != roomId)) { return 1; }
 
-            _db.Execute(
-                @"UPDATE Rooms
-                     SET RoomName = @n, MinCapacity = @min, MaxCapacity = @max, IsActive = @a
-                   WHERE RoomID = @id",
-                QCUCRAM_Db.P("@n", name),
-                QCUCRAM_Db.P("@min", minCapacity),
-                QCUCRAM_Db.P("@max", maxCapacity),
-                QCUCRAM_Db.P("@a", isActive),
-                QCUCRAM_Db.P("@id", roomId));
-
+            room.RoomName = name;
+            room.MinCapacity = minCapacity;
+            room.MaxCapacity = maxCapacity;
+            room.IsActive = isActive;
+            _db.Save();
             return 0;
         }
 
         public int SetRoomActive(int roomId, bool isActive)
         {
-            return _db.Execute("UPDATE Rooms SET IsActive = @a WHERE RoomID = @id",
-                QCUCRAM_Db.P("@a", isActive),
-                QCUCRAM_Db.P("@id", roomId));
+            var room = _db.Context.Rooms.FirstOrDefault(r => r.RoomID == roomId);
+            if (room == null) { return 0; }
+
+            room.IsActive = isActive;
+            _db.Save();
+            return 1;
         }
 
         /// <summary>Returns -1 when the room still has reservations (FK), 0 when it was deleted.</summary>
         public int DeleteRoom(int roomId)
         {
+            var room = _db.Context.Rooms.FirstOrDefault(r => r.RoomID == roomId);
+            if (room == null) { return 0; }
+
             try
             {
-                return _db.Execute("DELETE FROM Rooms WHERE RoomID = @id", QCUCRAM_Db.P("@id", roomId));
+                _db.Context.Rooms.Remove(room);
+                return _db.Save();
             }
             catch (SqlException ex)
             {
@@ -142,19 +138,16 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         //  Time slots
         // =================================================================
 
-        private const string SelectSlot =
-            @"SELECT TimeSlotID, StartTime, EndTime, IsActive FROM TimeSlots";
-
         public List<QCUCRAM_TimeSlot> GetTimeSlots(bool activeOnly = false)
         {
-            string sql = SelectSlot + (activeOnly ? " WHERE IsActive = 1" : "") + " ORDER BY StartTime";
-            return _db.Query<QCUCRAM_TimeSlot>(sql);
+            var query = _db.Context.TimeSlots.AsNoTracking().AsQueryable();
+            if (activeOnly) { query = query.Where(t => t.IsActive); }
+            return query.OrderBy(t => t.StartTime).ToList();
         }
 
         public QCUCRAM_TimeSlot GetTimeSlot(int timeSlotId)
         {
-            return _db.QueryFirstOrDefault<QCUCRAM_TimeSlot>(
-                SelectSlot + " WHERE TimeSlotID = @id", QCUCRAM_Db.P("@id", timeSlotId));
+            return _db.Context.TimeSlots.AsNoTracking().FirstOrDefault(t => t.TimeSlotID == timeSlotId);
         }
 
         /// <summary>"9:00 AM - 10:00 AM" for a slot id; empty when the slot is gone.</summary>
@@ -169,23 +162,15 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         {
             newId = 0;
             if (endTime <= startTime) { return 3; }
-
-            if (_db.Any("SELECT COUNT(*) AS Total FROM TimeSlots WHERE StartTime = @s",
-                        QCUCRAM_Db.P("@s", SqlDbType.Time, startTime)))
-            {
-                return 1;
-            }
+            if (_db.Context.TimeSlots.Any(t => t.StartTime == startTime)) { return 1; }
 
             try
             {
-                QCUCRAM_NewIdResult row = _db.QuerySingle<QCUCRAM_NewIdResult>(
-                    @"INSERT INTO TimeSlots (StartTime, EndTime, IsActive)
-                      OUTPUT INSERTED.TimeSlotID AS NewId
-                      VALUES (@s, @e, 1)",
-                    QCUCRAM_Db.P("@s", SqlDbType.Time, startTime),
-                    QCUCRAM_Db.P("@e", SqlDbType.Time, endTime));
+                var slot = new QCUCRAM_TimeSlot { StartTime = startTime, EndTime = endTime, IsActive = true };
+                _db.Context.TimeSlots.Add(slot);
+                _db.Save();
 
-                newId = row.NewId;
+                newId = slot.TimeSlotID;
                 return 0;
             }
             catch (SqlException ex)
@@ -199,39 +184,38 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         public int UpdateTimeSlot(int timeSlotId, TimeSpan startTime, TimeSpan endTime, bool isActive)
         {
             if (endTime <= startTime) { return 3; }
-            if (GetTimeSlot(timeSlotId) == null) { return 2; }
 
-            bool taken = _db.Any(
-                "SELECT COUNT(*) AS Total FROM TimeSlots WHERE StartTime = @s AND TimeSlotID <> @id",
-                QCUCRAM_Db.P("@s", SqlDbType.Time, startTime),
-                QCUCRAM_Db.P("@id", timeSlotId));
-            if (taken) { return 1; }
+            var slot = _db.Context.TimeSlots.FirstOrDefault(t => t.TimeSlotID == timeSlotId);
+            if (slot == null) { return 2; }
+            if (_db.Context.TimeSlots.Any(t => t.StartTime == startTime && t.TimeSlotID != timeSlotId)) { return 1; }
 
-            _db.Execute(
-                @"UPDATE TimeSlots SET StartTime = @s, EndTime = @e, IsActive = @a
-                   WHERE TimeSlotID = @id",
-                QCUCRAM_Db.P("@s", SqlDbType.Time, startTime),
-                QCUCRAM_Db.P("@e", SqlDbType.Time, endTime),
-                QCUCRAM_Db.P("@a", isActive),
-                QCUCRAM_Db.P("@id", timeSlotId));
-
+            slot.StartTime = startTime;
+            slot.EndTime = endTime;
+            slot.IsActive = isActive;
+            _db.Save();
             return 0;
         }
 
         public int SetTimeSlotActive(int timeSlotId, bool isActive)
         {
-            return _db.Execute("UPDATE TimeSlots SET IsActive = @a WHERE TimeSlotID = @id",
-                QCUCRAM_Db.P("@a", isActive),
-                QCUCRAM_Db.P("@id", timeSlotId));
+            var slot = _db.Context.TimeSlots.FirstOrDefault(t => t.TimeSlotID == timeSlotId);
+            if (slot == null) { return 0; }
+
+            slot.IsActive = isActive;
+            _db.Save();
+            return 1;
         }
 
         /// <summary>Returns -1 when the slot is still used by a reservation.</summary>
         public int DeleteTimeSlot(int timeSlotId)
         {
+            var slot = _db.Context.TimeSlots.FirstOrDefault(t => t.TimeSlotID == timeSlotId);
+            if (slot == null) { return 0; }
+
             try
             {
-                return _db.Execute("DELETE FROM TimeSlots WHERE TimeSlotID = @id",
-                    QCUCRAM_Db.P("@id", timeSlotId));
+                _db.Context.TimeSlots.Remove(slot);
+                return _db.Save();
             }
             catch (SqlException ex)
             {
@@ -246,16 +230,12 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
 
         public List<QCUCRAM_Setting> GetAllSettings()
         {
-            return _db.Query<QCUCRAM_Setting>(
-                "SELECT SettingKey, SettingValue, Description FROM Settings ORDER BY SettingKey");
+            return _db.Context.Settings.AsNoTracking().OrderBy(s => s.SettingKey).ToList();
         }
 
         public string GetSetting(string key, string defaultValue = null)
         {
-            QCUCRAM_Setting row = _db.QueryFirstOrDefault<QCUCRAM_Setting>(
-                "SELECT SettingKey, SettingValue, Description FROM Settings WHERE SettingKey = @k",
-                QCUCRAM_Db.P("@k", key));
-
+            var row = _db.Context.Settings.AsNoTracking().FirstOrDefault(s => s.SettingKey == key);
             return (row == null || row.SettingValue == null) ? defaultValue : row.SettingValue;
         }
 
@@ -277,26 +257,29 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         /// </summary>
         public void SetSetting(string key, string value)
         {
-            int rows = _db.Execute(
-                "UPDATE Settings SET SettingValue = @v WHERE SettingKey = @k",
-                QCUCRAM_Db.P("@v", value),
-                QCUCRAM_Db.P("@k", key));
-
-            if (rows == 0)
+            var row = _db.Context.Settings.FirstOrDefault(s => s.SettingKey == key);
+            if (row == null)
             {
-                _db.Execute(
-                    "INSERT INTO Settings (SettingKey, SettingValue) VALUES (@k, @v)",
-                    QCUCRAM_Db.P("@k", key),
-                    QCUCRAM_Db.P("@v", value));
+                _db.Context.Settings.Add(new QCUCRAM_Setting { SettingKey = key, SettingValue = value });
             }
+            else
+            {
+                row.SettingValue = value;
+            }
+            _db.Save();
 
             QCUCRAM_Clock.Invalidate();
         }
 
         public int DeleteSetting(string key)
         {
-            int rows = _db.Execute("DELETE FROM Settings WHERE SettingKey = @k",
-                QCUCRAM_Db.P("@k", key));
+            int rows = 0;
+            var row = _db.Context.Settings.FirstOrDefault(s => s.SettingKey == key);
+            if (row != null)
+            {
+                _db.Context.Settings.Remove(row);
+                rows = _db.Save();
+            }
             QCUCRAM_Clock.Invalidate();
             return rows;
         }
@@ -378,13 +361,14 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         /// </summary>
         public List<QCUCRAM_AvailabilityCell> GetAvailability(DateTime date)
         {
-            return _db.Query<QCUCRAM_AvailabilityCell>(
-                @"SELECT RoomID AS RoomId, TimeSlotID AS TimeSlotId,
-                         ReservationID AS ReservationId, Status
-                    FROM Reservations
-                   WHERE ReservationDate = CAST(@d AS DATE)
-                     AND Status NOT IN " + QCUCRAM_Status.FreeListSql,
-                QCUCRAM_Db.P("@d", SqlDbType.Date, date.Date));
+            DateTime day = date.Date;
+            return _db.Context.Reservations
+                .Where(r => r.ReservationDate == day && !FreeStatuses.Contains(r.Status))
+                .Select(r => new QCUCRAM_AvailabilityCell
+                {
+                    RoomId = r.RoomID, TimeSlotId = r.TimeSlotID, ReservationId = r.ReservationID, Status = r.Status
+                })
+                .ToList();
         }
 
         /// <summary>
@@ -393,36 +377,23 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         /// </summary>
         public bool IsSlotTaken(DateTime date, int roomId, int timeSlotId, int? ignoreReservationId = null)
         {
-            string sql =
-                @"SELECT COUNT(*) AS Total FROM Reservations
-                   WHERE RoomID = @r AND TimeSlotID = @t
-                     AND ReservationDate = CAST(@d AS DATE)
-                     AND Status NOT IN " + QCUCRAM_Status.FreeListSql;
-
-            List<SqlParameter> p = new List<SqlParameter>
-            {
-                QCUCRAM_Db.P("@r", roomId),
-                QCUCRAM_Db.P("@t", timeSlotId),
-                QCUCRAM_Db.P("@d", SqlDbType.Date, date.Date)
-            };
+            DateTime day = date.Date;
+            var query = _db.Context.Reservations.Where(r => r.RoomID == roomId && r.TimeSlotID == timeSlotId
+                && r.ReservationDate == day && !FreeStatuses.Contains(r.Status));
 
             if (ignoreReservationId.HasValue)
             {
-                sql += " AND ReservationID <> @ignore";
-                p.Add(QCUCRAM_Db.P("@ignore", ignoreReservationId.Value));
+                int ignore = ignoreReservationId.Value;
+                query = query.Where(r => r.ReservationID != ignore);
             }
-
-            return _db.Count(sql, p.ToArray()) > 0;
+            return query.Any();
         }
 
         /// <summary>How many slots are held on a date (dashboard "occupancy" card).</summary>
         public int CountTakenSlots(DateTime date)
         {
-            return _db.Count(
-                @"SELECT COUNT(*) AS Total FROM Reservations
-                   WHERE ReservationDate = CAST(@d AS DATE)
-                     AND Status NOT IN " + QCUCRAM_Status.FreeListSql,
-                QCUCRAM_Db.P("@d", SqlDbType.Date, date.Date));
+            DateTime day = date.Date;
+            return _db.Context.Reservations.Count(r => r.ReservationDate == day && !FreeStatuses.Contains(r.Status));
         }
     }
 }

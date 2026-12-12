@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Data.Entity;
+using System.Linq;
 using System.Data.SqlClient;
 using BSIT3D_GUADES_Project_MVC.QCUCRAM_Helpers;
 using BSIT3D_GUADES_Project_MVC.QCUCRAM_Models;
@@ -27,13 +29,16 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         /// would only come back to the pool on finalisation - a slow leak under load.
         /// DbContext.Dispose is idempotent, so disposing an injected db twice is safe.
         /// </summary>
+        // Tracked row, for updates and deletes.
+        private QCUCRAM_AdminUser Find(int adminId)
+        {
+            return _db.Context.AdminUsers.FirstOrDefault(a => a.AdminID == adminId);
+        }
+
         public void Dispose()
         {
             if (_db != null) { _db.Dispose(); }
         }
-
-        private const string SelectAdmin =
-            @"SELECT AdminID, Username, PasswordHash, FullName, IsActive FROM AdminUsers";
 
         // =================================================================
         //  Sign in
@@ -49,9 +54,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
             QCUCRAM_AdminUser row;
             try
             {
-                row = _db.QueryFirstOrDefault<QCUCRAM_AdminUser>(
-                    SelectAdmin + " WHERE Username = @u",
-                    QCUCRAM_Db.P("@u", (username ?? "").Trim()));
+                row = GetByUsername(username);
             }
             catch (Exception)
             {
@@ -64,25 +67,15 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
                 return new QCUCRAM_LoginResult { ResultCode = 1 };
             }
 
-            if (!QCUCRAM_PasswordHash.Verify(password, row.PasswordHash))
+            if (!QCUCRAM_PasswordHash.Verify(password, row.PasswordHash) || !row.IsActive)
             {
-                return new QCUCRAM_LoginResult { ResultCode = 1 };
-            }
-
-            if (!row.IsActive)
-            {
-                // Phase 07: the original selected WHERE IsActive = 1, so an inactive assistant got
-                // "Invalid credentials." - code 2 is reserved for a database failure.
                 return new QCUCRAM_LoginResult { ResultCode = 1 };
             }
 
             return new QCUCRAM_LoginResult
             {
-                ResultCode = 0,
-                UserId = row.AdminID,
-                Username = row.Username,
-                FullName = row.FullName,
-                Role = "Admin"
+                ResultCode = 0, UserId = row.AdminID, Username = row.Username,
+                FullName = row.FullName, Role = "Admin"
             };
         }
 
@@ -92,21 +85,18 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
 
         public QCUCRAM_AdminUser GetById(int adminId)
         {
-            return _db.QueryFirstOrDefault<QCUCRAM_AdminUser>(
-                SelectAdmin + " WHERE AdminID = @id",
-                QCUCRAM_Db.P("@id", adminId));
+            return _db.Context.AdminUsers.AsNoTracking().FirstOrDefault(a => a.AdminID == adminId);
         }
 
         public QCUCRAM_AdminUser GetByUsername(string username)
         {
-            return _db.QueryFirstOrDefault<QCUCRAM_AdminUser>(
-                SelectAdmin + " WHERE Username = @u",
-                QCUCRAM_Db.P("@u", (username ?? "").Trim()));
+            string user = (username ?? "").Trim();
+            return _db.Context.AdminUsers.AsNoTracking().FirstOrDefault(a => a.Username == user);
         }
 
         public List<QCUCRAM_AdminUser> GetAll()
         {
-            return _db.Query<QCUCRAM_AdminUser>(SelectAdmin + " ORDER BY AdminID");
+            return _db.Context.AdminUsers.AsNoTracking().OrderBy(a => a.AdminID).ToList();
         }
 
         /// <summary>
@@ -115,12 +105,12 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         /// </summary>
         public List<QCUCRAM_AdminUser> GetAllByUsername()
         {
-            return _db.Query<QCUCRAM_AdminUser>(SelectAdmin + " ORDER BY Username");
+            return _db.Context.AdminUsers.AsNoTracking().OrderBy(a => a.Username).ToList();
         }
 
         public int Count()
         {
-            return _db.Count("SELECT COUNT(*) AS Total FROM AdminUsers");
+            return _db.Context.AdminUsers.Count();
         }
 
         /// <summary>
@@ -129,9 +119,7 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         /// </summary>
         public int GetPosition(int adminId)
         {
-            return _db.Count(
-                "SELECT COUNT(*) AS Total FROM AdminUsers WHERE AdminID <= @id",
-                QCUCRAM_Db.P("@id", adminId));
+            return _db.Context.AdminUsers.Count(a => a.AdminID <= adminId);
         }
 
         // =================================================================
@@ -150,29 +138,20 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
 
             if (user.Length < 3 || user.Length > 50) { return 3; }
             if (name.Length == 0 || name.Length > 120) { return 3; }
-
-            // R05: AdminUsers.aspx.cs SaveNew hashed "admin" + number WITHOUT the strength policy
-            // (the temporary password is deliberately simple). Applying the policy here rejected
-            // "admin6" every time, so no account could ever be added.
             if (string.IsNullOrEmpty(password)) { return 3; }
-
-            if (_db.Any("SELECT COUNT(*) AS Total FROM AdminUsers WHERE Username = @u",
-                        QCUCRAM_Db.P("@u", user)))
-            {
-                return 1;
-            }
+            if (_db.Context.AdminUsers.Any(a => a.Username == user)) { return 1; }
 
             try
             {
-                QCUCRAM_NewIdResult row = _db.QuerySingle<QCUCRAM_NewIdResult>(
-                    @"INSERT INTO AdminUsers (Username, PasswordHash, FullName, IsActive)
-                      OUTPUT INSERTED.AdminID AS NewId
-                      VALUES (@u, @h, @n, 1)",
-                    QCUCRAM_Db.P("@u", user),
-                    QCUCRAM_Db.P("@h", QCUCRAM_PasswordHash.Hash(password)),
-                    QCUCRAM_Db.P("@n", name));
+                var admin = new QCUCRAM_AdminUser
+                {
+                    Username = user, PasswordHash = QCUCRAM_PasswordHash.Hash(password),
+                    FullName = name, IsActive = true
+                };
+                _db.Context.AdminUsers.Add(admin);
+                _db.Save();
 
-                newId = row.NewId;
+                newId = admin.AdminID;
                 return 0;
             }
             catch (SqlException ex)
@@ -191,18 +170,13 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
             if (user.Length < 3 || user.Length > 50) { return 3; }
             if (name.Length == 0 || name.Length > 120) { return 3; }
 
-            if (GetById(adminId) == null) { return 2; }
+            var admin = Find(adminId);
+            if (admin == null) { return 2; }
+            if (_db.Context.AdminUsers.Any(a => a.Username == user && a.AdminID != adminId)) { return 1; }
 
-            bool taken = _db.Any(
-                "SELECT COUNT(*) AS Total FROM AdminUsers WHERE Username = @u AND AdminID <> @id",
-                QCUCRAM_Db.P("@u", user), QCUCRAM_Db.P("@id", adminId));
-            if (taken) { return 1; }
-
-            _db.Execute("UPDATE AdminUsers SET Username = @u, FullName = @n WHERE AdminID = @id",
-                QCUCRAM_Db.P("@u", user),
-                QCUCRAM_Db.P("@n", name),
-                QCUCRAM_Db.P("@id", adminId));
-
+            admin.Username = user;
+            admin.FullName = name;
+            _db.Save();
             return 0;
         }
 
@@ -214,44 +188,39 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         public int UpdateFullName(int adminId, string fullName)
         {
             string name = (fullName ?? "").Trim();
-
             if (name.Length == 0 || name.Length > 120) { return 3; }
-            if (GetById(adminId) == null) { return 2; }
 
-            _db.Execute("UPDATE AdminUsers SET FullName = @n WHERE AdminID = @id",
-                QCUCRAM_Db.P("@n", name),
-                QCUCRAM_Db.P("@id", adminId));
+            var admin = Find(adminId);
+            if (admin == null) { return 2; }
 
+            admin.FullName = name;
+            _db.Save();
             return 0;
         }
 
         public int ChangePassword(int adminId, string currentPassword, string newPassword)
         {
-            QCUCRAM_AdminUser row = GetById(adminId);
-            if (row == null) { return 2; }
-            if (!QCUCRAM_PasswordHash.Verify(currentPassword, row.PasswordHash)) { return 1; }
+            var admin = Find(adminId);
+            if (admin == null) { return 2; }
+            if (!QCUCRAM_PasswordHash.Verify(currentPassword, admin.PasswordHash)) { return 1; }
             if (QCUCRAM_PasswordHash.GetStrengthMessage(newPassword) != null) { return 3; }
 
-            _db.Execute("UPDATE AdminUsers SET PasswordHash = @h WHERE AdminID = @id",
-                QCUCRAM_Db.P("@h", QCUCRAM_PasswordHash.Hash(newPassword)),
-                QCUCRAM_Db.P("@id", adminId));
-
+            admin.PasswordHash = QCUCRAM_PasswordHash.Hash(newPassword);
+            _db.Save();
             return 0;
         }
 
         /// <summary>Admin reset: sets a temporary password without asking for the old one.</summary>
         public int ResetPassword(int adminId, string temporaryPassword)
         {
-            // R05: AdminUsers.aspx.cs ResetPassword never applied the strength policy to the
-            // temporary password ("admin3"). With it, the UPDATE was skipped (return 3) while the
-            // page still announced a successful reset.
             if (string.IsNullOrEmpty(temporaryPassword)) { return 3; }
 
-            int rows = _db.Execute("UPDATE AdminUsers SET PasswordHash = @h WHERE AdminID = @id",
-                QCUCRAM_Db.P("@h", QCUCRAM_PasswordHash.Hash(temporaryPassword)),
-                QCUCRAM_Db.P("@id", adminId));
+            var admin = Find(adminId);
+            if (admin == null) { return 2; }
 
-            return rows == 0 ? 2 : 0;
+            admin.PasswordHash = QCUCRAM_PasswordHash.Hash(temporaryPassword);
+            _db.Save();
+            return 0;
         }
 
         /// <summary>
@@ -280,23 +249,26 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
                 return stillActive ? 4 : 1;   // 4 = would leave nobody able to sign in
             }
 
-            return _db.Execute("UPDATE AdminUsers SET IsActive = @a WHERE AdminID = @id",
-                QCUCRAM_Db.P("@a", active),
-                QCUCRAM_Db.P("@id", adminId));
+            var admin = Find(adminId);
+            if (admin == null) { return 0; }
+
+            admin.IsActive = true;
+            _db.Save();
+            return 1;
         }
 
         /// <summary>Deletes an assistant. Refuses to delete the last active one.</summary>
         public int Delete(int adminId)
         {
-            int activeOthers = _db.Count(
-                "SELECT COUNT(*) AS Total FROM AdminUsers WHERE IsActive = 1 AND AdminID <> @id",
-                QCUCRAM_Db.P("@id", adminId));
-            if (activeOthers == 0) { return 4; }
+            if (!_db.Context.AdminUsers.Any(a => a.IsActive && a.AdminID != adminId)) { return 4; }
+
+            var admin = Find(adminId);
+            if (admin == null) { return 0; }
 
             try
             {
-                return _db.Execute("DELETE FROM AdminUsers WHERE AdminID = @id",
-                    QCUCRAM_Db.P("@id", adminId));
+                _db.Context.AdminUsers.Remove(admin);
+                return _db.Save();
             }
             catch (SqlException ex)
             {
@@ -311,17 +283,14 @@ namespace BSIT3D_GUADES_Project_MVC.QCUCRAM_Data
         /// </summary>
         public bool EnsureDefaultAdmin()
         {
-            // One statement, exactly like DbSeeder.EnsureDefaultAdmin, so two app instances
-            // starting together cannot both insert (a separate Count() then INSERT could).
-            int inserted = _db.Execute(
-                @"IF NOT EXISTS (SELECT 1 FROM AdminUsers)
-                  INSERT INTO AdminUsers (Username, PasswordHash, FullName, IsActive)
-                  VALUES (@u, @h, @n, 1)",
-                QCUCRAM_Db.P("@u", "admin"),
-                QCUCRAM_Db.P("@h", QCUCRAM_PasswordHash.Hash("admin123")),
-                QCUCRAM_Db.P("@n", "Library Assistant"));
+            if (_db.Context.AdminUsers.Any()) { return false; }
 
-            return inserted > 0;
+            _db.Context.AdminUsers.Add(new QCUCRAM_AdminUser
+            {
+                Username = "admin", PasswordHash = QCUCRAM_PasswordHash.Hash("admin123"),
+                FullName = "Library Assistant", IsActive = true
+            });
+            return _db.Save() > 0;
         }
     }
 }
